@@ -20,6 +20,9 @@ app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+// ── XSPORT : API (invitations, portail admin, mot de passe oublié) ──
+app.use('/api/xsport', require('./routes/xsport-api'));
+
 // ── API (avant le parseur JSON global : accepte des PDF jusqu'à 3 Mo) ──
 app.use('/api', apiRouter);
 // Appareils de contrôle d'accès ZKTeco (texte brut, sans session)
@@ -35,9 +38,21 @@ const optionsStatic = {
   lastModified: false,
   setHeaders: (res, fichier) => { if (fichier.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate'); }
 };
+// XSPORT : service worker et manifeste toujours revérifiés (mises à jour rapides de l'application installée)
+app.use(['/xsport/sw.js', '/xsport/manifest.webmanifest'], (req, res, next) => { res.setHeader('Cache-Control', 'no-cache'); next(); });
 app.use(express.static(path.join(__dirname, 'public'), optionsStatic));
 // Alias de l'application de gestion (même page que /management/)
 app.use('/gestion', express.static(path.join(__dirname, 'public', 'management'), optionsStatic));
+
+// ── XSPORT (application adhérents, PWA) : fichiers dans public/xsport, produits par « npm run build » dans xsport/ ──
+// Le service worker et le manifeste sont toujours revérifiés pour que les mises à jour arrivent vite.
+// Toute autre adresse sous /xsport/ (ex. /xsport/activer) renvoie l'application, qui affiche le bon écran.
+const XSPORT_DIR = path.join(__dirname, 'public', 'xsport');
+app.get('/xsport/*', (req, res, next) => {
+  if (path.extname(req.path)) return next();   // fichier absent (.js, .png…) → 404 normal
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(path.join(XSPORT_DIR, 'index.html'), err => { if (err) next(); });
+});
 
 // ── Session : cookie signé (le contenu est vérifié, impossible à modifier côté navigateur).
 // Pas de stockage en mémoire serveur : la connexion tient même quand Vercel change d'instance.
