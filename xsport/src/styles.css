@@ -574,6 +574,60 @@ html[lang='ar'] .minuteur-titre { letter-spacing: 0; }
 .seance-detail { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 14px; }
 .seance-detail > div { display: flex; flex-direction: column; gap: 2px; }
 
+/* ════════ Lot 4 : nutrition ════════ */
+.ecran > .recherche { flex: none; }
+.choix-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.choix-date b { text-align: center; flex: 1; text-transform: capitalize; }
+.icone-btn:disabled { opacity: .35; cursor: default; }
+html[dir='rtl'] .fleche-avant { transform: scaleX(-1); }
+.fleche-avant { fill: none; }
+.resume-jour { display: flex; flex-direction: column; gap: 12px; }
+.resume-kcal { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.resume-kcal .grand-chiffre b { font-size: 44px; }
+.barre-kcal { height: 12px; }
+.barre-depasse i { background: var(--alerte) !important; }
+.nutriments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.nutriment { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.nutriment-tete { display: flex; flex-direction: column; font-size: 12.5px; color: var(--doux); }
+.nutriment-tete b { color: var(--texte); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nutriment-tete small { color: var(--doux); font-weight: 500; font-size: 12px; }
+.nutriment .barre { height: 6px; }
+.n-p .barre i { background: #3E9BFF; }
+.n-g .barre i { background: #F2A93B; }
+.n-l .barre i { background: #F472B6; }
+.eau { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.verres { display: flex; flex-wrap: wrap; gap: 5px; }
+.verres i { width: 14px; height: 20px; border: 1.5px solid color-mix(in srgb, #3E9BFF 55%, var(--ligne)); border-radius: 2px 2px 5px 5px; }
+.verres i.plein { background: #3E9BFF; border-color: #3E9BFF; }
+.mini-btn-plein { background: #3E9BFF; border-color: #3E9BFF; color: #fff; padding: 0 14px; }
+.barres-semaine { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 140px; align-items: end; padding-top: 6px; }
+.barres-objectif { position: absolute; inset-inline: 0; height: 0; border-top: 1.5px dashed var(--ok); z-index: 1; pointer-events: none; }
+.barre-jour { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; background: none; border: 0; padding: 0; cursor: pointer; color: var(--doux); }
+.barre-jour:disabled { cursor: default; opacity: .5; }
+.barre-jour-col { flex: 1; width: 100%; max-width: 28px; display: flex; align-items: flex-end; background: var(--surface-2); border-radius: 8px; overflow: hidden; }
+.barre-jour-col i { display: block; width: 100%; background: var(--courbe); border-radius: 8px 8px 0 0; }
+.barre-jour-col i.depasse { background: var(--alerte); }
+.barre-jour small { font-size: 12px; font-weight: 700; text-transform: uppercase; height: 16px; }
+.barre-jour.actif small { color: var(--texte); }
+.barre-jour.actif .barre-jour-col { outline: 2px solid var(--citron); outline-offset: 1px; }
+.liste-vide { padding: 16px; }
+.chiffres-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.chiffres-4 b { font-size: 15px; }
+
+/* Fenêtre du bas (quantité d'un aliment) */
+.feuille-fond { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; }
+.feuille {
+  width: min(100%, 560px); max-height: 92dvh; overflow-y: auto; background: var(--surface); border: 1px solid var(--ligne); border-bottom: 0;
+  border-radius: 22px 22px 0 0; padding: 18px 18px max(20px, env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 14px; animation: monte .22s ease;
+}
+@keyframes monte { from { transform: translateY(30px); opacity: .4; } to { transform: none; opacity: 1; } }
+.feuille-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.feuille-titre { font-size: 20px; font-weight: 800; line-height: 1.2; }
+.compteur { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.compteur .mini-btn { width: 46px; height: 46px; font-size: 22px; }
+.compteur b { font-size: 26px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

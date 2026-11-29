@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../lib/session';
@@ -197,7 +197,7 @@ export default function Profil() {
         </>
       )}
 
-      <Carte titre={t('profil.infos_salle')}>
+      <Carte titre={t('profil.infos_salle')} action={<Link className="lien-carte" to="/abonnement">{t('abonnement.titre')}</Link>}>
         <dl className="valeurs">
           <div><dt>{t('profil.nom')}</dt><dd>{c.prenom} {c.nom}</dd></div>
           <div><dt>{t('profil.numero')}</dt><dd>{c.numero_adherent ?? nr}</dd></div>

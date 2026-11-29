@@ -54,6 +54,11 @@ const series = vide ? [] : [
   serie('s2', 'tirage_vertical', 1, 5, 45, 12), serie('s2', 'tirage_vertical', 2, 5, 50, 10), serie('s2', 'tirage_vertical', 3, 5, 50, 10),
   serie('s2', 'gainage', 1, 5, null, null, 40), serie('s2', 'gainage', 2, 5, null, null, 35)
 ];
+// ?demo-clic : touche le premier élément de liste (pour voir une fenêtre qui s'ouvre au toucher)
+if (new URLSearchParams(location.search).has('demo-clic')) {
+  setTimeout(() => (document.querySelector('.exo-ligne') as HTMLElement | null)?.click(), 1500);
+}
+
 // ?demo-seance : une séance en cours (2 séries faites, repos en cours) pour voir l'écran de séance
 if (new URLSearchParams(location.search).has('demo-seance')) {
   const s = (kg: string, reps: string, fait: boolean, record = false) => ({ kg, reps, duree: '', distance: '', fait, record });
@@ -69,7 +74,25 @@ if (new URLSearchParams(location.search).has('demo-seance')) {
   }));
 }
 
+// Nutrition (lot 4) : journal d'aujourd'hui, d'hier et de la semaine
+const ligneRepas = (id: number, j: number, repas: string, aliment: string, nom: string, g: number, portion: string | null, nb: number | null, kcal: number, p: number, gl: number, l: number) =>
+  ({ id, date: iso(j), repas, aliment, perso_id: null, nom, quantite_g: g, portion, nb, kcal, proteines: p, glucides: gl, lipides: l, fibres: 1 });
+const repas = vide ? [] : [
+  ligneRepas(1, 0, 'matin', 'msemen', 'Msemen', 160, 'piece', 2, 578, 10.2, 78, 23.8),
+  ligneRepas(2, 0, 'matin', 'the_menthe', 'Thé à la menthe sucré', 300, 'verre', 2, 93, 0, 22.7, 0),
+  ligneRepas(3, 0, 'midi', 'tajine_poulet_olives', 'Tajine de poulet aux olives et citron', 350, 'assiette', 1, 656, 58, 5.6, 43.6),
+  ligneRepas(4, 0, 'midi', 'khobz', 'Khobz (pain rond marocain)', 95, 'quart', 1, 236, 5.6, 46, 2.5),
+  ligneRepas(5, 1, 'soir', 'harira', 'Harira', 300, 'bol', 1, 194, 12.1, 22.4, 5.3),
+  ligneRepas(6, 1, 'soir', 'datte', 'Dattes', 24, 'piece', 3, 69, 0.4, 15.5, 0.1),
+  ligneRepas(7, 2, 'midi', 'couscous', 'Couscous', 450, 'assiette', 1, 520, 28, 63, 15),
+  ligneRepas(8, 3, 'midi', 'riz_blanc', 'Riz blanc cuit', 200, 'assiette', 1, 290, 5.4, 63, 0.6),
+  ligneRepas(9, 3, 'soir', 'poulet_filet', 'Blanc de poulet cuit', 130, 'filet', 1, 183, 38, 0, 3.5)
+].filter(x => x.date >= iso(6));
+const eau = vide ? [] : [{ date: iso(0), verres: 5 }, { date: iso(1), verres: 8 }];
+
 const tables: Record<string, unknown[]> = {
+  xs_repas: repas, xs_eau: eau, xs_nutrition_reglages: [], xs_aliments_perso: vide ? [] : [{ id: 'ap1', nom: 'Yaourt protéiné', kcal: 62, proteines: 10, glucides: 4, lipides: 0.5, fibres: 0, portion_g: 160 }],
+  xs_aliments_favoris: vide ? [] : [{ aliment: 'harira' }, { aliment: 'banane' }],
   xs_pesees: pesees, xs_mensurations: mensurations, xs_photos: photos,
   xs_programmes: programmes, xs_seances: seances, xs_series: series, xs_favoris: vide ? [] : [{ exercice: 'presse_cuisses' }, { exercice: 'gainage' }]
 };
@@ -83,7 +106,8 @@ const image = (chemin: string) => {
 const requete = (table: string) => {
   const r = { data: tables[table] || [], error: null };
   const chaine: Record<string, unknown> = {
-    select: () => chaine, order: () => chaine, limit: () => chaine, eq: () => chaine, in: () => chaine,
+    select: () => chaine, order: () => chaine, limit: () => chaine, eq: () => chaine, in: () => chaine, gte: () => chaine,
+    maybeSingle: () => Promise.resolve({ data: (tables[table] || [])[0] ?? null, error: null }),
     then: (ok: (v: unknown) => unknown) => Promise.resolve(r).then(ok)
   };
   return chaine;

@@ -28,6 +28,11 @@ const Exercices = lazy(() => import('./pages/Exercices'));
 const Exercice = lazy(() => import('./pages/Exercice'));
 const Seance = lazy(() => import('./pages/Seance'));
 const Historique = lazy(() => import('./pages/Historique'));
+// Nutrition
+const Nutrition = lazy(() => import('./pages/Nutrition'));
+const AjouterAliment = lazy(() => import('./pages/AjouterAliment'));
+const AlimentPerso = lazy(() => import('./pages/AlimentPerso'));
+const ObjectifsNutrition = lazy(() => import('./pages/ObjectifsNutrition'));
 
 function ErreurChargement() {
   const { t } = useTranslation();
@@ -94,6 +99,10 @@ export default function App() {
             <Route path="/entrainement/exercices/:id" element={<Exercice />} />
             <Route path="/entrainement/seance" element={<Seance />} />
             <Route path="/entrainement/historique" element={<Historique />} />
+            <Route path="/nutrition" element={<Nutrition />} />
+            <Route path="/nutrition/ajouter" element={<AjouterAliment />} />
+            <Route path="/nutrition/aliment" element={<AlimentPerso />} />
+            <Route path="/nutrition/objectifs" element={<ObjectifsNutrition />} />
             <Route path="/progres" element={<Poids />} />
             <Route path="/progres/mensurations" element={<Mensurations />} />
             <Route path="/progres/photos" element={<Photos />} />

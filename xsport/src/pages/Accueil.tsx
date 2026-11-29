@@ -15,6 +15,7 @@ import { Carte, Ecran, Pastille, type Ton } from '../components/ui';
 import { BoutonReglages } from '../components/BoutonReglages';
 import { CarteSeanceEnCours } from '../components/SeanceEnCours';
 import { CarteEntrainement } from '../components/CarteEntrainement';
+import { CarteNutrition } from '../components/CarteNutrition';
 
 const TON_IMC: Record<CategorieImc, Ton> = { maigreur: 'attention', normal: 'ok', surpoids: 'attention', obesite: 'alerte' };
 
@@ -61,6 +62,7 @@ export default function Accueil() {
 
       <CarteSeanceEnCours />
       <CarteEntrainement />
+      <CarteNutrition />
 
       {!profilComplet(p) ? (
         <Carte titre={t('accueil.completer_titre')} className="carte-accent">

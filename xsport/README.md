@@ -14,6 +14,8 @@ Application des adhérents (PWA installable), servie par le site à l'adresse **
 | Suivi corporel (lot 2) | `supabase/67_xsport_progres.sql` (tables `xs_pesees`, `xs_mensurations`, `xs_photos`) |
 | Entraînement (lot 3) | `supabase/68_xsport_entrainement.sql` (tables `xs_programmes`, `xs_seances`, `xs_series`, `xs_favoris`) |
 | Bibliothèque d'exercices | `xsport/src/exercices/` : `catalogue.ts` (fiches), `textes/fr.ts`, `ar.ts`, `en.ts` (textes), `modeles.ts` (programmes tout prêts) |
+| Nutrition (lot 4) | `supabase/69_xsport_nutrition.sql` (tables `xs_repas`, `xs_eau`, `xs_aliments_perso`, `xs_aliments_favoris`, `xs_nutrition_reglages`) |
+| Base d'aliments | `xsport/scripts/nutrition.py` → `xsport/src/nutrition/aliments.ts` (fichier généré) ; valeurs Ciqual dans `scripts/ciqual_extrait.json` |
 | Aperçu local avec données d'exemple | `xsport/apercu/` (faux client Supabase, jamais publié) |
 
 ## Commandes (dans `xsport/`)
@@ -26,6 +28,14 @@ npm run build      # vérifie les types puis compile dans ../public/xsport
 npm run icones     # régénère les icônes PNG (Python + Pillow)
 npm run apercu     # aperçu http://localhost:5199/xsport/ avec des données d'exemple (?vide=1 : compte sans données)
 ```
+
+## Nutrition (lot 4)
+
+- Écrans : `/nutrition` (journal du jour, eau, semaine), `/nutrition/ajouter` (recherche, récents, favoris, catégories, mes aliments), `/nutrition/aliment` (aliment personnel), `/nutrition/objectifs`.
+- Base d'aliments : 144 aliments de la **table Ciqual 2020 de l'Anses** (Licence Ouverte Etalab : citer la source, ce que fait l'application) et 34 **plats marocains estimés** à partir de recettes types (ingrédients crus Ciqual ÷ poids du plat cuit). Noms en FR / EN / AR, portions de tous les jours.
+- Modifier la base : éditer les listes `BASE` / `RECETTES` de `scripts/nutrition.py`, puis `python -I scripts/nutrition.py` (avec la table Ciqual complète en argument si de nouveaux codes sont utilisés). Les tests vérifient la cohérence (calories ≤ macronutriments, traductions des portions).
+- Le journal garde une copie des valeurs au moment de l'ajout : corriger la base ne change pas l'historique.
+- Objectifs : Mifflin-St Jeor × activité (selon le niveau) ajusté à l'objectif ; protéines selon le poids ; lipides 30 % ; l'adhérent peut tout remplacer. Mode Ramadan : Ftour, Dîner, Shour, Collation.
 
 ## Entraînement (lot 3)
 
