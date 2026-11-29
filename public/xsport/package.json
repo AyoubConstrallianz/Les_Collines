@@ -1,0 +1,4 @@
+{
+  "//": "Copié dans public/xsport : empêche Vercel (@vercel/node) de convertir les fichiers JavaScript de l'application en CommonJS, ce qui les casse dans le navigateur.",
+  "type": "module"
+}

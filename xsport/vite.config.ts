@@ -13,6 +13,10 @@ export default defineConfig({
     // Bibliothèques séparées : elles restent en cache sur le téléphone quand seule l'application change
     rollupOptions: {
       output: {
+        // Le « v2 » renomme tous les fichiers : augmenter ce numéro si une version cassée est restée en cache
+        entryFileNames: 'assets/[name]-v2-[hash].js',
+        chunkFileNames: 'assets/[name]-v2-[hash].js',
+        assetFileNames: 'assets/[name]-v2-[hash][extname]',
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
           supabase: ['@supabase/supabase-js'],

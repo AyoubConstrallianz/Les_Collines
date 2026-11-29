@@ -1,4 +1,4 @@
-import{r as v}from"./i18n-B56Cc_rA.js";var Sa={exports:{}},ye={},ka={exports:{}},Ea={};/**
+import{r as v}from"./i18n-v2-B56Cc_rA.js";var Sa={exports:{}},ye={},ka={exports:{}},Ea={};/**
  * @license React
  * scheduler.production.min.js
  *
