@@ -20,6 +20,14 @@ import Photos from './pages/Photos';
 
 // Le portail admin n'est chargé que par le super_admin
 const Admin = lazy(() => import('./pages/Admin'));
+// Entraînement : chargé à la première visite de l'onglet
+const Entrainement = lazy(() => import('./pages/Entrainement'));
+const Programmes = lazy(() => import('./pages/Programmes'));
+const Programme = lazy(() => import('./pages/Programme'));
+const Exercices = lazy(() => import('./pages/Exercices'));
+const Exercice = lazy(() => import('./pages/Exercice'));
+const Seance = lazy(() => import('./pages/Seance'));
+const Historique = lazy(() => import('./pages/Historique'));
 
 function ErreurChargement() {
   const { t } = useTranslation();
@@ -44,7 +52,9 @@ function GardeAdherent() {
   if (moi.compte.statut === 'invite') return <Navigate to="/activer" replace />;
   return (
     <div className="coquille">
-      <Outlet />
+      <Suspense fallback={<main className="ecran"><p className="texte-doux">…</p></main>}>
+        <Outlet />
+      </Suspense>
       <BarreOnglets />
     </div>
   );
@@ -77,6 +87,13 @@ export default function App() {
           <Route path="/admin" element={<GardeAdmin />} />
           <Route element={<GardeAdherent />}>
             <Route path="/" element={<Accueil />} />
+            <Route path="/entrainement" element={<Entrainement />} />
+            <Route path="/entrainement/programmes" element={<Programmes />} />
+            <Route path="/entrainement/programmes/:id" element={<Programme />} />
+            <Route path="/entrainement/exercices" element={<Exercices />} />
+            <Route path="/entrainement/exercices/:id" element={<Exercice />} />
+            <Route path="/entrainement/seance" element={<Seance />} />
+            <Route path="/entrainement/historique" element={<Historique />} />
             <Route path="/progres" element={<Poids />} />
             <Route path="/progres/mensurations" element={<Mensurations />} />
             <Route path="/progres/photos" element={<Photos />} />

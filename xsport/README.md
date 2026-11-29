@@ -12,6 +12,8 @@ Application des adhérents (PWA installable), servie par le site à l'adresse **
 | Base de données | `supabase/66_xsport_comptes.sql` (tables `xs_comptes`, `xs_profils`, fonctions `xs_*`, espace photos privé `xsport`) |
 | Sécurité préalable | `supabase/65_securite_comptes.sql` (à exécuter avant le 66) |
 | Suivi corporel (lot 2) | `supabase/67_xsport_progres.sql` (tables `xs_pesees`, `xs_mensurations`, `xs_photos`) |
+| Entraînement (lot 3) | `supabase/68_xsport_entrainement.sql` (tables `xs_programmes`, `xs_seances`, `xs_series`, `xs_favoris`) |
+| Bibliothèque d'exercices | `xsport/src/exercices/` : `catalogue.ts` (fiches), `textes/fr.ts`, `ar.ts`, `en.ts` (textes), `modeles.ts` (programmes tout prêts) |
 | Aperçu local avec données d'exemple | `xsport/apercu/` (faux client Supabase, jamais publié) |
 
 ## Commandes (dans `xsport/`)
@@ -24,6 +26,15 @@ npm run build      # vérifie les types puis compile dans ../public/xsport
 npm run icones     # régénère les icônes PNG (Python + Pillow)
 npm run apercu     # aperçu http://localhost:5199/xsport/ avec des données d'exemple (?vide=1 : compte sans données)
 ```
+
+## Entraînement (lot 3)
+
+- Écrans : `/entrainement` (prochaine séance, semaine, dernières séances), `/entrainement/programmes`, `/entrainement/programmes/:id` (`nouveau`, `modele-<id>` ou un programme de l'adhérent), `/entrainement/exercices`, `/entrainement/exercices/:id`, `/entrainement/seance` (séance en direct), `/entrainement/historique`.
+- Bibliothèque : 96 exercices livrés avec l'application. La base n'enregistre que l'identifiant (ex. `presse_cuisses`) : **ne jamais renommer un identifiant**. Pour ajouter un exercice : une ligne dans `catalogue.ts` + ses textes dans les 3 fichiers `textes/` (le test `catalogue.test.ts` vérifie tout).
+- Séance en cours gardée dans le téléphone (`localStorage`, clé `xs-seance`) jusqu'à l'enregistrement : rien n'est perdu si l'application se ferme ou si le réseau coupe. L'identifiant de séance est créé sur le téléphone, donc un nouvel envoi ne crée pas de doublon.
+- Records : comparés pendant la séance (annonce immédiate) puis confirmés par la base (`xs_enregistrer_seance`), sur la charge, sinon les répétitions, la distance ou la durée. La toute première fois ne compte pas comme record.
+- Minuteur de repos : vibration + double bip à la fin ; l'écran reste allumé pendant la séance quand le téléphone le permet.
+- Aperçu de la séance en direct : `http://localhost:5199/xsport/entrainement/seance?demo-seance`.
 
 ## Suivi corporel (lot 2)
 
