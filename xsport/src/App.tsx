@@ -14,6 +14,9 @@ import Profil from './pages/Profil';
 import Reglages from './pages/Reglages';
 import Confidentialite from './pages/Confidentialite';
 import Statut from './pages/Statut';
+import Poids from './pages/Poids';
+import Mensurations from './pages/Mensurations';
+import Photos from './pages/Photos';
 
 // Le portail admin n'est chargé que par le super_admin
 const Admin = lazy(() => import('./pages/Admin'));
@@ -74,6 +77,9 @@ export default function App() {
           <Route path="/admin" element={<GardeAdmin />} />
           <Route element={<GardeAdherent />}>
             <Route path="/" element={<Accueil />} />
+            <Route path="/progres" element={<Poids />} />
+            <Route path="/progres/mensurations" element={<Mensurations />} />
+            <Route path="/progres/photos" element={<Photos />} />
             <Route path="/abonnement" element={<Abonnement />} />
             <Route path="/profil" element={<Profil />} />
             <Route path="/reglages" element={<Reglages />} />

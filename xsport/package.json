@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "icones": "python scripts/icones.py"
+    "icones": "python scripts/icones.py",
+    "apercu": "vite --config apercu/vite.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.0",
