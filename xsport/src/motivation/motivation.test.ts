@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
-import { ACTIVITES, allure, caloriesActivite, caloriesSeance } from './activites';
+import { ACTIVITES, allure, caloriesActivite, caloriesSeance, vitesseMax, vitessePlausible } from './activites';
 import { defiDuMois, etatBadges, iconeBadge, niveauDe, objectifsSemaine, type Progression } from './niveaux';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,25 @@ describe('activités', () => {
     expect(caloriesActivite('inconnue', 'moyenne', 30, 70)).toBe(0);
     expect(caloriesSeance(3600, 80)).toBe(400);
   });
+  it('refuse les vitesses impossibles, avec la même règle que la base', () => {
+    expect(vitessePlausible('course', 1, 21.1)).toBe(false);
+    expect(vitessePlausible('course', 100, 21.1)).toBe(true);
+    expect(vitessePlausible('velo', 60, 35)).toBe(true);
+    expect(vitessePlausible('natation', 30, 3)).toBe(true);
+    expect(vitessePlausible('natation', 10, 3)).toBe(false);
+    expect(vitessePlausible('yoga', 60, null)).toBe(true);
+    // Chaque activité avec distance a une vitesse maximale, et le script 71 contient les mêmes valeurs
+    const sql = readFileSync(fileURLToPath(new URL('../../../supabase/71_xsport_motivation_correctifs.sql', import.meta.url)), 'utf8');
+    for (const a of ACTIVITES) {
+      expect(vitesseMax(a.id) !== null).toBe(a.distance);
+      if (a.distance) {
+        const ligne = sql.split('\n').find(l => l.includes('WHEN') && l.includes(`'${a.id}'`));
+        expect(ligne, a.id).toBeDefined();
+        expect(ligne!).toContain(`THEN ${vitesseMax(a.id)}`);
+      }
+    }
+  });
+
   it('calcule l\'allure ou la vitesse', () => {
     expect(allure('course', 30, 5)).toEqual({ type: 'allure', valeur: 6 });
     expect(allure('velo', 60, 25)).toEqual({ type: 'vitesse', valeur: 25 });

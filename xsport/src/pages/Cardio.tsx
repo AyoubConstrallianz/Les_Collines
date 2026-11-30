@@ -6,7 +6,7 @@ import { lundi } from '../lib/entrainement';
 import { estErreurReseau } from '../lib/donnees';
 import { formatDate, formatNombre, lireNombre, plusJours } from '../lib/utils';
 import { langueActuelle } from '../i18n';
-import { ACTIVITES, ACTIVITE_PAR_ID, allure, caloriesActivite, type FamilleActivite, type Intensite } from '../motivation/activites';
+import { ACTIVITES, ACTIVITE_PAR_ID, allure, caloriesActivite, vitessePlausible, type FamilleActivite, type Intensite } from '../motivation/activites';
 import { ajouterActivite, supprimerActivite, useActivites } from '../motivation/donnees';
 import { OngletsEntrainement } from '../components/Exercices';
 import { SupprimerLigne } from '../components/OngletsProgres';
@@ -54,6 +54,7 @@ export default function Cardio() {
     setMessage(null);
     if (minutes === null || isNaN(minutes) || minutes < 1 || minutes > 600) return setMessage({ ton: 'erreur', texte: t('motivation.erreur_duree') });
     if (km !== null && (isNaN(km) || km < 0 || km > 300)) return setMessage({ ton: 'erreur', texte: t('motivation.erreur_distance') });
+    if (!vitessePlausible(type, minutes, km)) return setMessage({ ton: 'erreur', texte: t('motivation.erreur_vitesse') });
     if (!date || date > auj) return setMessage({ ton: 'erreur', texte: t('progres.erreur_date') });
     setCharge(true);
     try {

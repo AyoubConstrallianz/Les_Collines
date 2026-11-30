@@ -63,6 +63,22 @@ export function caloriesSeance(dureeSecondes: number, poids: number | null | und
   return Math.round(5 * (poids && poids > 25 ? poids : 70) * (dureeSecondes / 3600));
 }
 
+/** Vitesse maximale plausible en km/h (même règle que la base : xs_vitesse_max, script 71) */
+export function vitesseMax(id: string): number | null {
+  if (['course', 'tapis_course', 'marche', 'tapis_marche', 'randonnee'].includes(id)) return 25;
+  if (id === 'velo' || id === 'velo_salle') return 70;
+  if (id === 'rameur') return 25;
+  if (id === 'natation') return 8;
+  return null;
+}
+
+/** Distance possible dans ce temps ? */
+export function vitessePlausible(id: string, minutes: number, km: number | null): boolean {
+  if (!km) return true;
+  const max = vitesseMax(id);
+  return max !== null && minutes > 0 && km / (minutes / 60) <= max;
+}
+
 /** Allure en min/km (course, marche) ou vitesse en km/h (vélo, natation, rameur) */
 export function allure(id: string, minutes: number, km: number | null): { type: 'allure' | 'vitesse'; valeur: number } | null {
   if (!km || km <= 0 || !minutes) return null;
