@@ -154,7 +154,8 @@ export function ChoixExercice({ onChoisir, onFermer, favoris }: { onChoisir: (id
 const PAGES = [
   { to: '/entrainement', cle: 'entrainement.onglet_seance' },
   { to: '/entrainement/programmes', cle: 'entrainement.onglet_programmes' },
-  { to: '/entrainement/exercices', cle: 'entrainement.onglet_exercices' }
+  { to: '/entrainement/exercices', cle: 'entrainement.onglet_exercices' },
+  { to: '/entrainement/cardio', cle: 'entrainement.onglet_cardio' }
 ];
 
 export function OngletsEntrainement() {

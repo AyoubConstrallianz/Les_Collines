@@ -102,6 +102,7 @@ export default function Profil() {
     setCharge(false);
     if (error) return setMessage({ ton: 'erreur', texte: /fetch|network/i.test(error.message) ? t('common.erreur_reseau') : t('common.erreur') });
     definirMoi(data as Moi);
+    window.dispatchEvent(new Event('xs-progres'));
     fermerEdition();
     setMessage({ ton: 'succes', texte: t('profil.enregistre') });
   }
@@ -143,6 +144,10 @@ export default function Profil() {
       </div>
 
       {message ? <Message ton={message.ton}>{message.texte}</Message> : null}
+      <Link className="carte-lien" to="/motivation">
+        <span className="carte-lien-texte"><b>🏅 {t('motivation.titre')}</b><small>{t('motivation.profil_lien')}</small></span>
+        <span className="lien-carte">›</span>
+      </Link>
 
       {edition ? (
         <form className="pile" onSubmit={enregistrer} noValidate>

@@ -5,6 +5,9 @@ import { useSession } from '../lib/session';
 import { num } from '../lib/progres';
 import type { AlimentPerso, LigneRepas, ReglagesNutrition, Repas } from './types';
 
+/** Prévient l'application qu'un progrès a eu lieu (vérification des badges) */
+const progres = () => window.dispatchEvent(new Event('xs-progres'));
+
 const cache = new Map<string, unknown>();
 
 /** Petit chargeur générique avec cache par utilisateur */
@@ -93,6 +96,7 @@ export interface NouvelleLigne {
 export async function ajouterRepas(lignes: NouvelleLigne[]): Promise<void> {
   const { error } = await supabase.rpc('xs_ajouter_repas', { p: lignes });
   if (error) throw error;
+  progres();
 }
 
 export async function supprimerRepas(id: number): Promise<void> {
@@ -103,6 +107,7 @@ export async function supprimerRepas(id: number): Promise<void> {
 export async function majEau(date: string, verres: number): Promise<void> {
   const { error } = await supabase.rpc('xs_eau_jour', { p_date: date, p_verres: verres });
   if (error) throw error;
+  progres();
 }
 
 export async function sauverAlimentPerso(a: Partial<AlimentPerso> & { nom: string; kcal: number }): Promise<string> {

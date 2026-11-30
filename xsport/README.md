@@ -29,6 +29,14 @@ npm run icones     # régénère les icônes PNG (Python + Pillow)
 npm run apercu     # aperçu http://localhost:5199/xsport/ avec des données d'exemple (?vide=1 : compte sans données)
 ```
 
+## Cardio et motivation (lot 5)
+
+- Écrans : `/entrainement/cardio` (activités : salle, cours collectifs, dehors), `/motivation` (niveau, objectifs de la semaine, séries, défi du mois, badges), `/motivation/classement`.
+- Calories des activités : MET (Compendium of Physical Activities) × poids × durée ; séance de musculation : MET 5. Affichées dans la Nutrition (« dépensé aujourd'hui »).
+- **Badges et points calculés par la base** (`xs_stats`, `xs_points`, `xs_progression` dans `supabase/70_xsport_motivation.sql`) à partir des vraies données : pas de triche possible. Le catalogue des 36 badges est dans la table `xs_badges_catalogue` (créée par le script) ; leurs noms sont dans les traductions (`motivation.b_*`). Ajouter un badge : une ligne dans le `INSERT` du script + sa traduction (le test `motivation.test.ts` lit le script et vérifie).
+- Célébration : après chaque progrès (séance, pesée, repas, eau, activité, profil), l'application redemande la progression ; les badges « non vus » s'affichent puis sont marqués vus.
+- Classement **facultatif et réciproque** : seuls les participants y figurent et peuvent le voir (prénom + initiale, points, nombre de séances).
+
 ## Nutrition (lot 4)
 
 - Écrans : `/nutrition` (journal du jour, eau, semaine), `/nutrition/ajouter` (recherche, récents, favoris, catégories, mes aliments), `/nutrition/aliment` (aliment personnel), `/nutrition/objectifs`.

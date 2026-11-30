@@ -90,7 +90,35 @@ const repas = vide ? [] : [
 ].filter(x => x.date >= iso(6));
 const eau = vide ? [] : [{ date: iso(0), verres: 5 }, { date: iso(1), verres: 8 }];
 
+// Motivation (lot 5)
+const catalogueBadges = [{"id": "profil_complet", "metrique": "profil_complet", "seuil": 1.0, "points": 10, "ordre": 1}, {"id": "premiere_seance", "metrique": "seances_total", "seuil": 1.0, "points": 10, "ordre": 2}, {"id": "seances_10", "metrique": "seances_total", "seuil": 10.0, "points": 25, "ordre": 3}, {"id": "seances_25", "metrique": "seances_total", "seuil": 25.0, "points": 50, "ordre": 4}, {"id": "seances_50", "metrique": "seances_total", "seuil": 50.0, "points": 100, "ordre": 5}, {"id": "seances_100", "metrique": "seances_total", "seuil": 100.0, "points": 200, "ordre": 6}, {"id": "seances_250", "metrique": "seances_total", "seuil": 250.0, "points": 400, "ordre": 7}, {"id": "premier_programme", "metrique": "programmes_total", "seuil": 1.0, "points": 10, "ordre": 8}, {"id": "premier_record", "metrique": "records_total", "seuil": 1.0, "points": 15, "ordre": 9}, {"id": "records_10", "metrique": "records_total", "seuil": 10.0, "points": 50, "ordre": 10}, {"id": "records_50", "metrique": "records_total", "seuil": 50.0, "points": 150, "ordre": 11}, {"id": "tonne_1", "metrique": "volume_total", "seuil": 1000.0, "points": 15, "ordre": 12}, {"id": "tonnes_10", "metrique": "volume_total", "seuil": 10000.0, "points": 50, "ordre": 13}, {"id": "tonnes_100", "metrique": "volume_total", "seuil": 100000.0, "points": 200, "ordre": 14}, {"id": "semaines_4", "metrique": "semaines_max", "seuil": 4.0, "points": 50, "ordre": 15}, {"id": "semaines_12", "metrique": "semaines_max", "seuil": 12.0, "points": 150, "ordre": 16}, {"id": "semaines_26", "metrique": "semaines_max", "seuil": 26.0, "points": 300, "ordre": 17}, {"id": "mois_12", "metrique": "mois_seances_max", "seuil": 12.0, "points": 75, "ordre": 18}, {"id": "mois_20", "metrique": "mois_seances_max", "seuil": 20.0, "points": 150, "ordre": 19}, {"id": "cardio_5h", "metrique": "cardio_minutes_total", "seuil": 300.0, "points": 25, "ordre": 20}, {"id": "cardio_20h", "metrique": "cardio_minutes_total", "seuil": 1200.0, "points": 75, "ordre": 21}, {"id": "cardio_50h", "metrique": "cardio_minutes_total", "seuil": 3000.0, "points": 200, "ordre": 22}, {"id": "distance_5", "metrique": "distance_max", "seuil": 5.0, "points": 25, "ordre": 23}, {"id": "distance_10", "metrique": "distance_max", "seuil": 10.0, "points": 50, "ordre": 24}, {"id": "distance_21", "metrique": "distance_max", "seuil": 21.1, "points": 150, "ordre": 25}, {"id": "distance_100", "metrique": "distance_totale", "seuil": 100.0, "points": 75, "ordre": 26}, {"id": "touche_a_tout", "metrique": "activites_types", "seuil": 5.0, "points": 25, "ordre": 27}, {"id": "nutrition_7", "metrique": "nutrition_jours_max", "seuil": 7.0, "points": 25, "ordre": 28}, {"id": "nutrition_30", "metrique": "nutrition_jours_max", "seuil": 30.0, "points": 100, "ordre": 29}, {"id": "eau_7", "metrique": "eau_jours_total", "seuil": 7.0, "points": 15, "ordre": 30}, {"id": "eau_30", "metrique": "eau_jours_total", "seuil": 30.0, "points": 50, "ordre": 31}, {"id": "premiere_pesee", "metrique": "pesees_total", "seuil": 1.0, "points": 5, "ordre": 32}, {"id": "pesees_10", "metrique": "pesees_total", "seuil": 10.0, "points": 25, "ordre": 33}, {"id": "premieres_mesures", "metrique": "mensurations_total", "seuil": 1.0, "points": 10, "ordre": 34}, {"id": "premiere_photo", "metrique": "photos_total", "seuil": 1.0, "points": 10, "ordre": 35}, {"id": "objectif_poids", "metrique": "objectif_poids", "seuil": 1.0, "points": 200, "ordre": 36}];
+const celebrer = new URLSearchParams(location.search).has('demo-badge');
+const progression = {
+  stats: { seances_total: 14, records_total: 3, volume_total: 9300, programmes_total: 1, pesees_total: 22, mensurations_total: 3, photos_total: 4,
+    activites_total: 6, activites_types: 3, profil_complet: 1, objectif_poids: 0, eau_jours_total: 9, nutrition_jours_total: 12,
+    objectif_seances_semaine: 3, cardio_minutes_total: 420, distance_max: 6.2, distance_totale: 31, mois_seances_max: 11,
+    semaines_max: 4, semaines_actuelle: 3, nutrition_jours_max: 8, nutrition_jours_actuelle: 4,
+    semaine_seances: 2, semaine_cardio_min: 95, semaine_jours_nutrition: 4, semaine_jours_eau: 2, mois_seances: 9 },
+  objectifs: { seances: 3, cardio_min: 150, jours_nutrition: 5, jours_eau: 5, personnalises: false },
+  badges: ['profil_complet', 'premiere_seance', 'seances_10', 'premier_programme', 'premier_record', 'tonne_1', 'semaines_4', 'cardio_5h', 'distance_5', 'nutrition_7', 'eau_7', 'premiere_pesee', 'pesees_10', 'premieres_mesures', 'premiere_photo']
+    .map((id, i) => ({ id, obtenu_le: iso(40 - i * 2) + 'T10:00:00Z', vu: !(celebrer && i >= 13) })),
+  points: 640, points_mois: 185, classement: true
+};
+const classement = [
+  { rang: 1, nom: 'Yassine B.', points: 320, seances: 14, moi: false },
+  { rang: 2, nom: 'Salma E.', points: 260, seances: 11, moi: false },
+  { rang: 3, nom: 'Karim B.', points: 185, seances: 9, moi: true },
+  { rang: 4, nom: 'Hamza R.', points: 150, seances: 7, moi: false },
+  { rang: 5, nom: 'Imane T.', points: 95, seances: 5, moi: false }
+];
+const activites = vide ? [] : [
+  { id: 1, date: iso(0), type: 'tapis_course', duree_min: 25, distance_km: 4.2, intensite: 'moyenne', kcal: 280, note: null },
+  { id: 2, date: iso(2), type: 'boxe', duree_min: 60, distance_km: null, intensite: 'intense', kcal: 1036, note: null },
+  { id: 3, date: iso(4), type: 'course', duree_min: 38, distance_km: 6.2, intensite: 'moyenne', kcal: 502, note: null }
+];
+
 const tables: Record<string, unknown[]> = {
+  xs_badges_catalogue: catalogueBadges, xs_activites: activites,
   xs_repas: repas, xs_eau: eau, xs_nutrition_reglages: [], xs_aliments_perso: vide ? [] : [{ id: 'ap1', nom: 'Yaourt protéiné', kcal: 62, proteines: 10, glucides: 4, lipides: 0.5, fibres: 0, portion_g: 160 }],
   xs_aliments_favoris: vide ? [] : [{ aliment: 'harira' }, { aliment: 'banane' }],
   xs_pesees: pesees, xs_mensurations: mensurations, xs_photos: photos,
@@ -123,6 +151,8 @@ export const supabase = {
     if (nom === 'xs_enregistrer_seance') return { data: { id: 'x', records: [{ ex: 'presse_cuisses', type: 'kg', valeur: 100, avant: 90 }] }, error: null };
     if (nom === 'xs_sauver_programme') return { data: 'p1', error: null };
     if (nom === 'xs_basculer_favori') return { data: true, error: null };
+    if (nom === 'xs_progression') return { data: progression, error: null };
+    if (nom === 'xs_classement') return { data: classement, error: null };
     return { data: nom.includes('photo') ? null : moi, error: null };
   },
   from: (table: string) => requete(table),

@@ -628,6 +628,68 @@ html[dir='rtl'] .fleche-avant { transform: scaleX(-1); }
 .compteur .mini-btn { width: 46px; height: 46px; font-size: 22px; }
 .compteur b { font-size: 26px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 
+/* ════════ Lot 5 : cardio et motivation ════════ */
+.grille-activites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+.grille-activites button { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ligne); background: var(--surface-2); color: var(--texte); font-weight: 600; font-size: 14px; cursor: pointer; text-align: start; }
+.grille-activites button span { font-size: 18px; }
+.grille-activites button[aria-pressed='true'] { border-color: var(--citron); background: color-mix(in srgb, var(--citron) 16%, var(--surface-2)); }
+.estimation { display: flex; gap: 10px; flex-wrap: wrap; }
+.estimation > div { flex: 1 1 140px; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--citron) 12%, var(--surface-2)); }
+.estimation span { font-size: 12px; color: var(--doux); }
+.estimation b { font-size: 20px; font-family: var(--f-titre); font-weight: 800; font-variant-numeric: tabular-nums; }
+.depense { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; margin-top: 2px; border-top: 1px solid var(--ligne); color: var(--texte); text-decoration: none; font-size: 14px; }
+
+.niveau-tete { display: flex; align-items: center; gap: 14px; }
+.niveau-tete > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.niveau-medaille { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #12140F; font-size: 22px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .18), 0 0 0 3px color-mix(in srgb, currentColor 0%, var(--surface)); }
+.niveau-points { display: flex; flex-direction: column; align-items: flex-end; }
+.niveau-points b { font-family: var(--f-titre); font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.carte-motivation { text-decoration: none; color: var(--texte); }
+.carte-motivation .lien-carte { font-size: 26px; }
+html[dir='rtl'] .carte-motivation .lien-carte, html[dir='rtl'] .carte-lien .lien-carte { transform: scaleX(-1); }
+.mini-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.mini-stats span { font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--surface-2); }
+
+.objectifs-semaine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.objectif-semaine { display: flex; flex-direction: column; gap: 6px; }
+.objectif-semaine.atteint .barre i { background: var(--ok); }
+.series-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tuile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 16px 10px; border-radius: var(--rayon); background: var(--surface); border: 1px solid var(--ligne); }
+.tuile-icone { font-size: 26px; }
+.tuile b { font-family: var(--f-titre); font-size: 34px; font-weight: 800; line-height: 1.05; }
+.tuile span:not(.tuile-icone) { font-size: 13px; font-weight: 600; }
+
+.grille-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.badge { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; border: 1px solid var(--ligne); background: var(--surface-2); color: var(--doux); cursor: pointer; text-align: center; }
+.badge-icone { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--surface); filter: grayscale(1); opacity: .45; }
+.badge-nom { font-size: 11.5px; font-weight: 700; line-height: 1.25; }
+.badge-barre { width: 70%; height: 4px; border-radius: 4px; background: var(--surface); overflow: hidden; }
+.badge-barre i { display: block; height: 100%; background: var(--courbe); }
+.badge-obtenu { color: var(--texte); border-color: color-mix(in srgb, var(--citron) 45%, var(--ligne)); }
+.badge-obtenu .badge-icone { filter: none; opacity: 1; background: color-mix(in srgb, var(--citron) 22%, var(--surface)); box-shadow: 0 0 0 2px var(--citron); }
+.badge-detail { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.badge-detail .badge-icone { filter: none; opacity: 1; flex: none; }
+
+.classement { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.classement li { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--ligne); }
+.classement li:last-child { border-bottom: 0; }
+.classement li.moi { background: color-mix(in srgb, var(--citron) 12%, transparent); border-radius: 12px; padding-inline: 10px; }
+.rang { width: 34px; text-align: center; font-weight: 800; font-size: 15px; color: var(--doux); flex: none; }
+.rang-1, .rang-2, .rang-3 { font-size: 24px; }
+.classement-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.classement-points { font-family: var(--f-titre); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Célébration d'un badge */
+.celebration { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .7); display: grid; place-items: center; padding: 20px; }
+.celebration-boite { position: relative; width: min(100%, 400px); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; background: var(--surface); border: 1px solid var(--citron); border-radius: 24px; padding: 28px 22px 20px; overflow: hidden; animation: apparition .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes apparition { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.celebration-icones { display: flex; gap: 8px; font-size: 52px; animation: rebond 1.2s ease-in-out infinite; }
+@keyframes rebond { 50% { transform: translateY(-6px); } }
+.celebration-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-weight: 700; color: var(--accent-texte); }
+.confettis { position: absolute; inset: 0; pointer-events: none; }
+.confettis i { position: absolute; top: -12px; left: calc(var(--i) * 5.5%); width: 8px; height: 14px; border-radius: 2px; background: hsl(calc(var(--i) * 40), 85%, 60%); animation: chute 2.4s calc(var(--i) * .08s) ease-in infinite; }
+@keyframes chute { to { transform: translateY(420px) rotate(540deg); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

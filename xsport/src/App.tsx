@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FournisseurSession, useSession } from './lib/session';
 import { Splash } from './components/Logo';
 import { BarreOnglets } from './components/Navigation';
+import { CelebrationBadges } from './components/Motivation';
 import { Bouton, Ecran, Message } from './components/ui';
 import Connexion from './pages/Connexion';
 import Activer from './pages/Activer';
@@ -33,6 +34,10 @@ const Nutrition = lazy(() => import('./pages/Nutrition'));
 const AjouterAliment = lazy(() => import('./pages/AjouterAliment'));
 const AlimentPerso = lazy(() => import('./pages/AlimentPerso'));
 const ObjectifsNutrition = lazy(() => import('./pages/ObjectifsNutrition'));
+// Cardio et motivation
+const Cardio = lazy(() => import('./pages/Cardio'));
+const Motivation = lazy(() => import('./pages/Motivation'));
+const Classement = lazy(() => import('./pages/Classement'));
 
 function ErreurChargement() {
   const { t } = useTranslation();
@@ -61,6 +66,7 @@ function GardeAdherent() {
         <Outlet />
       </Suspense>
       <BarreOnglets />
+      <CelebrationBadges />
     </div>
   );
 }
@@ -99,6 +105,9 @@ export default function App() {
             <Route path="/entrainement/exercices/:id" element={<Exercice />} />
             <Route path="/entrainement/seance" element={<Seance />} />
             <Route path="/entrainement/historique" element={<Historique />} />
+            <Route path="/entrainement/cardio" element={<Cardio />} />
+            <Route path="/motivation" element={<Motivation />} />
+            <Route path="/motivation/classement" element={<Classement />} />
             <Route path="/nutrition" element={<Nutrition />} />
             <Route path="/nutrition/ajouter" element={<AjouterAliment />} />
             <Route path="/nutrition/aliment" element={<AlimentPerso />} />

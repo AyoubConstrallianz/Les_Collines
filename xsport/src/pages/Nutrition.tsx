@@ -9,7 +9,12 @@ import type { LigneRepas, Repas } from '../nutrition/types';
 import { ResumeJour } from '../components/Nutrition';
 import { aujourdhuiIso } from '../lib/progres';
 import { lundi } from '../lib/entrainement';
-import { estErreurReseau } from '../lib/donnees';
+import { estErreurReseau, useSeances } from '../lib/donnees';
+import { useActivites } from '../motivation/donnees';
+import { caloriesSeance } from '../motivation/activites';
+import { useSession } from '../lib/session';
+import { jourDe } from '../lib/entrainement';
+import { num } from '../lib/progres';
 import { formatDate, formatNombre, plusJours } from '../lib/utils';
 import { langueActuelle } from '../i18n';
 import { SupprimerLigne } from '../components/OngletsProgres';
@@ -31,6 +36,12 @@ export default function Nutrition() {
   const nomRepas = useNomRepas(ramadan);
   const quantite = useQuantite();
   const [message, setMessage] = useState<string | null>(null);
+  const { moi } = useSession();
+  const { donnees: activites } = useActivites(date);
+  const { donnees: seances } = useSeances();
+  const poids = num(moi?.profil?.poids_actuel);
+  const depense = Math.round((activites || []).filter(a => a.date === date).reduce((t, a) => t + a.kcal, 0)
+    + (seances || []).filter(x => jourDe(x.debut) === date).reduce((t, x) => t + caloriesSeance(x.duree_s, poids), 0));
   const [envoi, setEnvoi] = useState<string | null>(null);
 
   const duJour = useMemo(() => (journal || []).filter(x => x.date === date), [journal, date]);
@@ -107,7 +118,13 @@ export default function Nutrition() {
       {erreur && !journal ? <Message ton="erreur">{estErreurReseau(erreur) ? t('common.erreur_reseau') : t('common.erreur')}</Message> : null}
 
       {objectifs ? (
-        <Carte><ResumeJour t={tot} o={objectifs} /></Carte>
+        <Carte>
+          <ResumeJour t={tot} o={objectifs} />
+          <Link className="depense" to="/entrainement/cardio">
+            <span>🔥 {depense ? t('motivation.depense_jour', { n: formatNombre(depense, l, 0) }) : t('motivation.depense_aucune')}</span>
+            <span className="lien-carte">+ {t('motivation.activite')}</span>
+          </Link>
+        </Carte>
       ) : (
         <Carte className="carte-accent">
           <p className="texte-doux">{t('nutrition.profil_incomplet')}</p>

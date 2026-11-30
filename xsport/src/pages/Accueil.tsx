@@ -16,6 +16,7 @@ import { BoutonReglages } from '../components/BoutonReglages';
 import { CarteSeanceEnCours } from '../components/SeanceEnCours';
 import { CarteEntrainement } from '../components/CarteEntrainement';
 import { CarteNutrition } from '../components/CarteNutrition';
+import { CarteMotivation } from '../components/Motivation';
 
 const TON_IMC: Record<CategorieImc, Ton> = { maigreur: 'attention', normal: 'ok', surpoids: 'attention', obesite: 'alerte' };
 
@@ -23,6 +24,7 @@ const RACCOURCIS = [
   { to: '/entrainement/exercices', cle: 'accueil.r_exercices', icone: <path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12" /> },
   { to: '/progres?ajouter=1', cle: 'accueil.r_peser', icone: <><path d="M5 20h14l-2-12H7z" /><path d="M9 8a3 3 0 0 1 6 0M12 12v3" /></> },
   { to: '/progres/mensurations', cle: 'accueil.r_mensurations', icone: <><path d="M3 9h18v6H3z" /><path d="M7 9v3M11 9v3M15 9v3M19 9v3" /></> },
+  { to: '/entrainement/cardio', cle: 'accueil.r_cardio', icone: <path d="M3 12h4l2-5 4 10 2-5h6" /> },
   { to: '/progres/photos', cle: 'accueil.r_photos', icone: <><rect x="3" y="6" width="18" height="14" rx="2.5" /><circle cx="12" cy="13" r="3.5" /><path d="M8 6l1.5-2h5L16 6" /></> }
 ];
 
@@ -61,6 +63,7 @@ export default function Accueil() {
       </div>
 
       <CarteSeanceEnCours />
+      <CarteMotivation />
       <CarteEntrainement />
       <CarteNutrition />
 

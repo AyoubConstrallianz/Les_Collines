@@ -8,6 +8,9 @@ import type { Moi } from './types';
 import type { LigneSerie, Seance } from './entrainement';
 import type { ContenuProgramme } from '../exercices/modeles';
 
+/** Prévient l'application qu'un progrès a eu lieu (vérification des badges) */
+const progres = () => window.dispatchEvent(new Event('xs-progres'));
+
 type Table = 'xs_pesees' | 'xs_mensurations' | 'xs_photos' | 'xs_programmes' | 'xs_seances' | 'xs_favoris';
 
 export interface Programme { id: string; nom: string; modele: string | null; contenu: ContenuProgramme; actif: boolean; updated_at: string }
@@ -90,6 +93,7 @@ export function estErreurReseau(e: unknown): boolean {
 export async function enregistrerPesee(date: string, poids: number): Promise<Moi> {
   const { data, error } = await supabase.rpc('xs_ajouter_pesee', { p_date: date, p_poids: poids });
   if (error) throw error;
+  progres();
   return data as Moi;
 }
 
@@ -102,6 +106,7 @@ export async function supprimerPesee(id: number): Promise<Moi> {
 export async function enregistrerMensurations(date: string, valeurs: Partial<Record<(typeof MESURES)[number], number | null>>): Promise<void> {
   const { error } = await supabase.rpc('xs_maj_mensuration', { p: { date, ...valeurs } });
   if (error) throw error;
+  progres();
 }
 
 export async function supprimerMensuration(id: number): Promise<void> {
@@ -121,6 +126,7 @@ export async function envoyerPhotoProgres(uid: string, date: string, angle: Angl
     throw e2;
   }
   if (typeof ancien === 'string' && ancien) await supabase.storage.from('xsport').remove([ancien]);
+  progres();
 }
 
 export async function supprimerPhotoProgres(id: number): Promise<void> {
@@ -134,6 +140,7 @@ export async function supprimerPhotoProgres(id: number): Promise<void> {
 export async function sauverProgramme(id: string | null, nom: string, modele: string | null, contenu: ContenuProgramme, activer = false): Promise<string> {
   const { data, error } = await supabase.rpc('xs_sauver_programme', { p_id: id, p_nom: nom, p_modele: modele, p_contenu: contenu, p_activer: activer });
   if (error) throw error;
+  progres();
   return String(data);
 }
 
@@ -153,6 +160,7 @@ export async function enregistrerSeance(p: unknown): Promise<{ id: string; recor
   const { data, error } = await supabase.rpc('xs_enregistrer_seance', { p });
   if (error) throw error;
   const r = data as { id: string; records?: Record_[] };
+  progres();
   return { id: r.id, records: (r.records || []).map(x => ({ ...x, valeur: Number(x.valeur), avant: Number(x.avant) })) };
 }
 
