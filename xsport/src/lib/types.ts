@@ -35,10 +35,15 @@ export interface Moi {
   compte: null | {
     statut: StatutCompte;
     langue: Langue;
+    role?: 'adherent' | 'coach';
     email?: string;
     consentement_le?: string | null;
     active_le?: string | null;
+    /** Adhérent : son coach peut voir ses données (sauf photos) */
+    partage_coach?: boolean;
   };
+  /** Compte coach : sa fiche employé et ses disciplines */
+  coach?: { prenom: string; nom: string; sports: string[] };
   client?: {
     prenom: string;
     nom: string;

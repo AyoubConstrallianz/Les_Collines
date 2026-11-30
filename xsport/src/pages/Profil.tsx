@@ -8,6 +8,7 @@ import { NIVEAUX, OBJECTIFS, type Moi, type Profil as TProfil } from '../lib/typ
 import { langueActuelle } from '../i18n';
 import { Avatar } from '../components/Avatar';
 import { BoutonReglages } from '../components/BoutonReglages';
+import { CartePartageCoach } from '../components/Messagerie';
 import { Bouton, Carte, Champ, Choix, Ecran, Message } from '../components/ui';
 
 type Saisie = Record<'telephone' | 'date_naissance' | 'sexe' | 'taille_cm' | 'poids_initial' | 'poids_actuel' | 'poids_cible' | 'objectif' | 'niveau', string>;
@@ -201,6 +202,8 @@ export default function Profil() {
           </Carte>
         </>
       )}
+
+      <CartePartageCoach />
 
       <Carte titre={t('profil.infos_salle')} action={<Link className="lien-carte" to="/abonnement">{t('abonnement.titre')}</Link>}>
         <dl className="valeurs">

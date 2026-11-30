@@ -26,7 +26,7 @@ export default function Programmes() {
               <Link key={p.id} className="carte-lien" to={`/entrainement/programmes/${p.id}`}>
                 <span className="carte-lien-texte">
                   <b>{p.nom}</b>
-                  <small>{t('entrainement.nb_jours', { count: p.contenu.jours.length })}</small>
+                  <small>{t('entrainement.nb_jours', { count: p.contenu.jours.length })}{p.coach_id ? ` · ${t('messages.par_coach')}` : ''}</small>
                 </span>
                 {p.actif ? <Pastille ton="ok">{t('entrainement.suivi')}</Pastille> : null}
               </Link>

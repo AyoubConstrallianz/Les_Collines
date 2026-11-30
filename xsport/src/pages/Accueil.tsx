@@ -17,6 +17,7 @@ import { CarteSeanceEnCours } from '../components/SeanceEnCours';
 import { CarteEntrainement } from '../components/CarteEntrainement';
 import { CarteNutrition } from '../components/CarteNutrition';
 import { CarteMotivation } from '../components/Motivation';
+import { BoutonMessages, CarteMesCoachs } from '../components/Messagerie';
 
 const TON_IMC: Record<CategorieImc, Ton> = { maigreur: 'attention', normal: 'ok', surpoids: 'attention', obesite: 'alerte' };
 
@@ -53,7 +54,7 @@ export default function Accueil() {
   const f = (n: number) => formatNombre(n, l);
 
   return (
-    <Ecran actions={<BoutonReglages />}>
+    <Ecran actions={<><BoutonMessages /><BoutonReglages /></>}>
       <div className="bonjour">
         <Avatar chemin={p?.photo_path} prenom={c.prenom} nom={c.nom} taille={56} />
         <div className="bonjour-texte">
@@ -63,6 +64,7 @@ export default function Accueil() {
       </div>
 
       <CarteSeanceEnCours />
+      <CarteMesCoachs />
       <CarteMotivation />
       <CarteEntrainement />
       <CarteNutrition />

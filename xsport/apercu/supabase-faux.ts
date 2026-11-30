@@ -117,7 +117,48 @@ const activites = vide ? [] : [
   { id: 3, date: iso(4), type: 'course', duree_min: 38, distance_km: 6.2, intensite: 'moyenne', kcal: 502, note: null }
 ];
 
+// Messages et espace coach (lot 6) : ?coach = compte coach, ?admin = portail admin
+const modeCoach = new URLSearchParams(location.search).has('coach');
+const modeAdmin = new URLSearchParams(location.search).has('admin');
+const minutes = (n: number) => new Date(Date.now() - n * 60000).toISOString();
+const messages = vide ? [] : [
+  { id: 1, adherent: 'u', coach: 'c1', auteur: 'c1', texte: 'Salut Karim ! Bravo pour ta régularité cette semaine 💪', seance_id: null, created_at: minutes(60 * 26), lu_le: minutes(60 * 25) },
+  { id: 2, adherent: 'u', coach: 'c1', auteur: 'u', texte: 'Merci coach ! La presse commence à bien monter.', seance_id: null, created_at: minutes(60 * 25), lu_le: minutes(60 * 24) },
+  { id: 3, adherent: 'u', coach: 'c1', auteur: 'c1', texte: 'Super séance. Pense à descendre plus bas sur la presse, quitte à baisser un peu la charge.', seance_id: 's2', created_at: minutes(50), lu_le: null },
+  { id: 4, adherent: 'u', coach: 'c1', auteur: 'c1', texte: 'Je t’ai préparé un nouveau programme sur 3 jours, regarde dans tes programmes.', seance_id: null, created_at: minutes(12), lu_le: null }
+];
+const annonces = [
+  { id: 2, titre: 'Fermeture exceptionnelle samedi', texte: 'La salle sera fermée samedi de 14 h à 18 h pour l’entretien des machines.\nMerci de votre compréhension !', created_at: minutes(60 * 5) },
+  { id: 1, titre: 'Nouveau cours de cross-training', texte: 'Tous les mardis et jeudis à 19 h avec Mehdi.', created_at: minutes(60 * 24 * 6) }
+];
+const coach = { user_id: 'c1', prenom: 'Mehdi', nom: 'Alaoui', photo_path: null, sports: ['Musculation'], non_lus: 2 };
+const adherentsSuivis = [
+  { user_id: 'u', prenom: 'Karim', nom: 'Benali', numero: 1342, sports: ['Musculation'], partage: true, photo_path: null, objectif: 'perte_poids', niveau: 'intermediaire', derniere_seance: minutes(60 * 48), seances_semaine: 2, non_lus: 1 },
+  { user_id: 'u2', prenom: 'Salma', nom: 'El Idrissi', numero: 1288, sports: ['Musculation', 'Cross-training'], partage: true, photo_path: null, objectif: 'raffermir', niveau: 'debutant', derniere_seance: minutes(60 * 5), seances_semaine: 3, non_lus: 0 },
+  { user_id: 'u3', prenom: 'Yassine', nom: 'Bouzid', numero: 1190, sports: ['Musculation'], partage: false, photo_path: null, objectif: null, niveau: null, derniere_seance: null, seances_semaine: null, non_lus: 0 },
+  { user_id: 'u4', prenom: 'Imane', nom: 'Tazi', numero: 1401, sports: ['Musculation'], partage: true, photo_path: null, objectif: 'prise_masse', niveau: 'avance', derniere_seance: minutes(60 * 24 * 9), seances_semaine: 0, non_lus: 0 }
+];
+const conversations = modeCoach
+  ? adherentsSuivis.map((a, i) => ({ avec: a.user_id, prenom: a.prenom, nom: a.nom, photo_path: null, actif: true, dernier_texte: i === 0 ? 'Merci coach ! La presse commence à bien monter.' : null, dernier_le: i === 0 ? minutes(60 * 25) : null, dernier_de_moi: false, non_lus: a.non_lus }))
+  : [{ avec: 'c1', prenom: 'Mehdi', nom: 'Alaoui', photo_path: null, actif: true, dernier_texte: messages[3]?.texte ?? null, dernier_le: messages[3]?.created_at ?? null, dernier_de_moi: false, non_lus: 2 }];
+const coachsAdmin = [
+  { employe_id: 'e1', prenom: 'Mehdi', nom: 'Alaoui', poste: 'Coach', actif: true, sports: ['Musculation', 'Cross-training'], adherents: 4, xs_statut: 'actif', xs_email: 'mehdi@example.com', invite_le: minutes(60 * 24 * 3), active_le: minutes(60 * 24 * 2) },
+  { employe_id: 'e2', prenom: 'Nadia', nom: 'Berrada', poste: 'Coach', actif: true, sports: ['Zumba', 'Yoga'], adherents: 0, xs_statut: 'invite', xs_email: 'nadia@example.com', invite_le: minutes(60 * 24), active_le: null },
+  { employe_id: 'e3', prenom: 'Omar', nom: 'Kettani', poste: 'Coach', actif: true, sports: ['Boxe'], adherents: 0, xs_statut: null, xs_email: null, invite_le: null, active_le: null },
+  { employe_id: 'e4', prenom: 'Rachid', nom: 'Amrani', poste: 'Coach', actif: true, sports: [], adherents: 0, xs_statut: null, xs_email: null, invite_le: null, active_le: null }
+];
+if (modeCoach) {
+  Object.assign(moi, { compte: { statut: 'actif', langue: moi.compte.langue, role: 'coach', email: 'mehdi@example.com', consentement_le: iso(3), active_le: iso(3) },
+    coach: { prenom: 'Mehdi', nom: 'Alaoui', sports: ['Musculation', 'Cross-training'] }, profil: { photo_path: null } });
+  delete (moi as Record<string, unknown>).client;
+  delete (moi as Record<string, unknown>).abonnement;
+} else {
+  Object.assign(moi.compte, { role: 'adherent', partage_coach: true });
+}
+if (modeAdmin) Object.assign(moi, { admin: true, compte: null });
+
 const tables: Record<string, unknown[]> = {
+  xs_messages: messages, xs_annonces: annonces, xs_profils: [{ ...moi.profil, user_id: 'u' }],
   xs_badges_catalogue: catalogueBadges, xs_activites: activites,
   xs_repas: repas, xs_eau: eau, xs_nutrition_reglages: [], xs_aliments_perso: vide ? [] : [{ id: 'ap1', nom: 'Yaourt protéiné', kcal: 62, proteines: 10, glucides: 4, lipides: 0.5, fibres: 0, portion_g: 160 }],
   xs_aliments_favoris: vide ? [] : [{ aliment: 'harira' }, { aliment: 'banane' }],
@@ -134,7 +175,7 @@ const image = (chemin: string) => {
 const requete = (table: string) => {
   const r = { data: tables[table] || [], error: null };
   const chaine: Record<string, unknown> = {
-    select: () => chaine, order: () => chaine, limit: () => chaine, eq: () => chaine, in: () => chaine, gte: () => chaine,
+    select: () => chaine, order: () => chaine, limit: () => chaine, eq: () => chaine, in: () => chaine, gte: () => chaine, or: () => chaine,
     maybeSingle: () => Promise.resolve({ data: (tables[table] || [])[0] ?? null, error: null }),
     then: (ok: (v: unknown) => unknown) => Promise.resolve(r).then(ok)
   };
@@ -153,9 +194,20 @@ export const supabase = {
     if (nom === 'xs_basculer_favori') return { data: true, error: null };
     if (nom === 'xs_progression') return { data: progression, error: null };
     if (nom === 'xs_classement') return { data: classement, error: null };
+    if (nom === 'xs_notifications') return { data: { messages: vide ? 0 : modeCoach ? 1 : 2, annonces: 1 }, error: null };
+    if (nom === 'xs_mes_coachs') return { data: vide ? [] : [coach], error: null };
+    if (nom === 'xs_conversations') return { data: vide ? [] : conversations, error: null };
+    if (nom === 'xs_coach_adherents') return { data: vide ? [] : adherentsSuivis, error: null };
+    if (nom === 'xs_coach_fiche') return { data: { ...adherentsSuivis[0], date_naissance: '1990-04-12', sexe: 'Homme', progression: { ...progression, objectifs: { ...progression.objectifs, coach: 'Mehdi' } } }, error: null };
+    if (nom === 'xs_admin_coachs') return { data: coachsAdmin, error: null };
+    if (nom === 'xs_admin_liste') return { data: [], error: null };
+    if (nom === 'xs_envoyer_message' || nom === 'xs_admin_annonce') return { data: 99, error: null };
+    if (nom.startsWith('xs_coach_') || nom.startsWith('xs_messages') || nom.startsWith('xs_annonces') || nom === 'xs_partage_coach' || nom.startsWith('xs_admin_')) return { data: null, error: null };
     return { data: nom.includes('photo') ? null : moi, error: null };
   },
   from: (table: string) => requete(table),
+  channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },
+  removeChannel: () => undefined,
   storage: {
     from: () => ({
       createSignedUrl: async (chemin: string) => ({ data: { signedUrl: image(chemin) } }),

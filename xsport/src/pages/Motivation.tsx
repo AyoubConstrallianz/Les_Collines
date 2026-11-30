@@ -66,6 +66,7 @@ export default function Motivation() {
                 <div className="barre"><i style={{ width: `${Math.min(100, (fait / cible) * 100)}%` }} /></div>
               </div>
             ))}
+            {p.objectifs.coach ? <p className="texte-doux petit">{t('messages.objectifs_coach', { prenom: p.objectifs.coach })}</p> : null}
           </div>
         )}
       </Carte>
@@ -141,7 +142,7 @@ export default function Motivation() {
 type Cle = 'seances' | 'cardio_min' | 'jours_nutrition' | 'jours_eau';
 const BORNES: Record<Cle, [number, number]> = { seances: [1, 14], cardio_min: [10, 2000], jours_nutrition: [1, 7], jours_eau: [1, 7] };
 
-function EditionObjectifs({ p, onFini }: { p: Progression; onFini: () => Promise<void> }) {
+export function EditionObjectifs({ p, onFini, sauver }: { p: Progression; onFini: () => Promise<void>; sauver?: (o: Partial<Record<Cle, number | null>>) => Promise<void> }) {
   const { t } = useTranslation();
   const [v, setV] = useState<Record<Cle, string>>({
     seances: String(p.objectifs.seances), cardio_min: String(p.objectifs.cardio_min),
@@ -164,7 +165,7 @@ function EditionObjectifs({ p, onFini }: { p: Progression; onFini: () => Promise
     if (Object.keys(err).length) return;
     setCharge(true);
     try {
-      await majObjectifsSemaine(o);
+      await (sauver ?? majObjectifsSemaine)(o);
       await onFini();
     } catch (e) {
       setMessage(estErreurReseau(e) ? t('common.erreur_reseau') : t('common.erreur'));

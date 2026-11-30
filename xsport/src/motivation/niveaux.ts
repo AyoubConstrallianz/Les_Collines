@@ -35,7 +35,7 @@ export type Stats = Record<string, number>;
 
 export interface Progression {
   stats: Stats;
-  objectifs: { seances: number; cardio_min: number; jours_nutrition: number; jours_eau: number; personnalises: boolean };
+  objectifs: { seances: number; cardio_min: number; jours_nutrition: number; jours_eau: number; personnalises: boolean; coach?: string | null };
   badges: BadgeObtenu[];
   points: number;
   points_mois: number;

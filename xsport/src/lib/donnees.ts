@@ -13,7 +13,7 @@ const progres = () => window.dispatchEvent(new Event('xs-progres'));
 
 type Table = 'xs_pesees' | 'xs_mensurations' | 'xs_photos' | 'xs_programmes' | 'xs_seances' | 'xs_favoris';
 
-export interface Programme { id: string; nom: string; modele: string | null; contenu: ContenuProgramme; actif: boolean; updated_at: string }
+export interface Programme { id: string; nom: string; modele: string | null; contenu: ContenuProgramme; actif: boolean; updated_at: string; coach_id?: string | null }
 
 // Ordre de lecture de chaque table
 const ORDRE: Record<Table, { col: string; asc: boolean; max: number }> = {
@@ -28,10 +28,13 @@ const ORDRE: Record<Table, { col: string; asc: boolean; max: number }> = {
 // Dernières données lues, par utilisateur : l'écran s'affiche tout de suite en revenant dessus
 const cache = new Map<string, unknown[]>();
 
-function transformer(table: Table, ligne: Record<string, unknown>): unknown {
+export type TableSuivi = Table;
+
+/** Ligne brute de la base → objet de l'application (aussi utilisé par l'espace coach) */
+export function transformer(table: Table, ligne: Record<string, unknown>): unknown {
   if (table === 'xs_favoris') return String(ligne.exercice);
   if (table === 'xs_programmes') {
-    return { id: String(ligne.id), nom: String(ligne.nom), modele: (ligne.modele as string) ?? null, contenu: ligne.contenu as ContenuProgramme, actif: !!ligne.actif, updated_at: String(ligne.updated_at) } satisfies Programme;
+    return { id: String(ligne.id), nom: String(ligne.nom), modele: (ligne.modele as string) ?? null, contenu: ligne.contenu as ContenuProgramme, actif: !!ligne.actif, updated_at: String(ligne.updated_at), coach_id: (ligne.coach_id as string) ?? null } satisfies Programme;
   }
   if (table === 'xs_seances') {
     return {

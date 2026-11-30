@@ -9,6 +9,7 @@ import { langueActuelle } from '../i18n';
 import { useDuree, useFormatSerie } from '../components/Exercices';
 import { SupprimerLigne } from '../components/OngletsProgres';
 import { Carte, Ecran, Message } from '../components/ui';
+import { CommentairesSeance } from '../components/Messagerie';
 
 /** Toutes les séances terminées, avec le détail des séries */
 export default function Historique() {
@@ -58,7 +59,7 @@ export default function Historique() {
                   </button>
                   <SupprimerLigne libelle={t('progres.supprimer')} onConfirmer={() => supprimer(s.id)} />
                 </div>
-                {ouverte === s.id ? <Detail seance={s} /> : null}
+                {ouverte === s.id ? <DetailSeance seance={s} /> : null}
               </li>
             ))}
           </ul>
@@ -68,7 +69,8 @@ export default function Historique() {
   );
 }
 
-function Detail({ seance }: { seance: Seance }) {
+/** Détail d'une séance (séries, ressenti, note) et commentaires du coach ; aussi affiché au coach */
+export function DetailSeance({ seance, nouveau }: { seance: Seance; nouveau?: number }) {
   const { t } = useTranslation();
   const l = langueActuelle();
   const textes = useTextes(l);
@@ -104,6 +106,7 @@ function Detail({ seance }: { seance: Seance }) {
       ))}
       {seance.ressenti ? <p className="texte-doux petit">{t('entrainement.ressenti')} : {seance.ressenti}/5 — {t(`entrainement.ressenti_${seance.ressenti}`)}</p> : null}
       {seance.note ? <p className="petit">« {seance.note} »</p> : null}
+      <CommentairesSeance seanceId={seance.id} nouveau={nouveau} />
     </div>
   );
 }

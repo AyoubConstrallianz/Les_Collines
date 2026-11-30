@@ -646,7 +646,7 @@ html[dir='rtl'] .fleche-avant { transform: scaleX(-1); }
 .niveau-points b { font-family: var(--f-titre); font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .carte-motivation { text-decoration: none; color: var(--texte); }
 .carte-motivation .lien-carte { font-size: 26px; }
-html[dir='rtl'] .carte-motivation .lien-carte, html[dir='rtl'] .carte-lien .lien-carte { transform: scaleX(-1); }
+html[dir='rtl'] .carte-motivation .lien-carte, html[dir='rtl'] .carte-lien .lien-carte, html[dir='rtl'] .contact-fin .lien-carte { transform: scaleX(-1); }
 .mini-stats { display: flex; flex-wrap: wrap; gap: 6px; }
 .mini-stats span { font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--surface-2); }
 
@@ -693,3 +693,81 @@ html[dir='rtl'] .carte-motivation .lien-carte, html[dir='rtl'] .carte-lien .lien
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   Lot 6 : messages, annonces, espace coach
+   ════════════════════════════════════════════════════════════════ */
+.centre { text-align: center; }
+.texte-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.texte-attention { color: var(--attention); }
+
+/* Pastille de nombre (messages non lus) */
+.icone-badge, .onglet-icone { position: relative; }
+.compteur {
+  position: absolute; top: -4px; inset-inline-end: -4px; min-width: 19px; height: 19px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 999px; background: var(--citron); color: var(--sur-citron);
+  font-size: 11px; font-weight: 800; line-height: 1; box-shadow: 0 0 0 2px var(--bg); font-variant-numeric: tabular-nums;
+}
+.compteur-ligne { position: static; box-shadow: none; flex: none; }
+.onglet-icone { display: inline-grid; }
+.onglets-3 .onglet { max-width: 200px; }
+
+/* Listes de contacts (coach, adhérents, discussions) */
+.liste-contacts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.contact { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--ligne); color: var(--texte); text-decoration: none; }
+.carte .contact { background: var(--surface-2); border-color: transparent; }
+.contact:active { transform: scale(.99); }
+.contact-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.contact-texte b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-texte small { color: var(--doux); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-texte small.non-lu { color: var(--texte); font-weight: 700; }
+.contact-fin { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.titre-contact { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.titre-contact > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titre-contact .avatar { box-shadow: none; }
+.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats-3 > div { padding: 12px; }
+.stats-3 b { font-size: 26px; }
+
+/* Discussion */
+.discussion { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.fil { display: flex; flex-direction: column; gap: 6px; padding-block-end: 8px; }
+.fil-jour { display: flex; flex-direction: column; gap: 6px; }
+.fil-date { display: flex; justify-content: center; margin: 10px 0 4px; }
+.fil-date span { font-size: 12px; font-weight: 700; color: var(--doux); background: var(--surface-2); border-radius: 999px; padding: 4px 12px; }
+.bulle { max-width: min(82%, 520px); padding: 9px 13px 7px; border-radius: 18px; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.bulle p { white-space: pre-wrap; line-height: 1.45; }
+.bulle small { font-size: 11px; opacity: .7; align-self: flex-end; font-variant-numeric: tabular-nums; }
+.bulle-moi { align-self: flex-end; background: var(--citron); color: var(--sur-citron); border-end-end-radius: 6px; }
+.bulle-autre { align-self: flex-start; background: var(--surface-2); color: var(--texte); border-end-start-radius: 6px; }
+.bulle-seance { font-size: 12px; font-weight: 700; color: inherit; opacity: .85; text-decoration: underline; text-underline-offset: 2px; }
+.saisie-message {
+  position: sticky; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; align-items: flex-end;
+  padding: 8px; border-radius: 22px; background: var(--surface); border: 1px solid var(--ligne);
+}
+.saisie-message textarea { flex: 1; min-width: 0; resize: none; max-height: 140px; field-sizing: content; border: 0; background: transparent; color: var(--texte); font: inherit; padding: 8px 6px; }
+.saisie-message textarea:focus { outline: none; }
+.btn-envoyer { width: 42px; height: 42px; flex: none; border-radius: 50%; border: 0; background: var(--citron); color: var(--sur-citron); display: grid; place-items: center; cursor: pointer; }
+.btn-envoyer:disabled { opacity: .4; cursor: default; }
+.btn-envoyer svg { width: 20px; height: 20px; fill: currentColor; }
+html[dir='rtl'] .btn-envoyer svg { transform: scaleX(-1); }
+
+/* Commentaires du coach sous une séance */
+.commentaires { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.commentaires ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.commentaires li { display: flex; gap: 8px; align-items: flex-start; padding: 9px 11px; border-radius: 12px; background: color-mix(in srgb, var(--citron) 10%, var(--surface-2)); }
+.commentaires li p { white-space: pre-wrap; }
+.commentaires li small { color: var(--doux); font-size: 11.5px; }
+.saisie-commentaire { display: flex; flex-direction: column; gap: 8px; }
+.saisie-commentaire textarea { width: 100%; background: var(--champ); border: 1px solid var(--ligne); border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--texte); resize: vertical; }
+.saisie-commentaire textarea:focus { outline: none; border-color: var(--citron); }
+.saisie-commentaire .btn { align-self: flex-start; }
+
+/* Fiche adhérent (coach) */
+.carte-lien-col { flex-direction: column; align-items: stretch; }
+.ligne-bouton { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.select-simple { flex: 1 1 200px; min-width: 0; background: var(--champ); border: 1px solid var(--ligne); border-radius: 12px; padding: 11px 12px; color: var(--texte); font: inherit; }
+.barre-fine { height: 5px; margin-top: 4px; }
+
+/* Portail admin : coachs */
+.grille-coachs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }

@@ -16,6 +16,8 @@ Application des adhérents (PWA installable), servie par le site à l'adresse **
 | Bibliothèque d'exercices | `xsport/src/exercices/` : `catalogue.ts` (fiches), `textes/fr.ts`, `ar.ts`, `en.ts` (textes), `modeles.ts` (programmes tout prêts) |
 | Nutrition (lot 4) | `supabase/69_xsport_nutrition.sql` (tables `xs_repas`, `xs_eau`, `xs_aliments_perso`, `xs_aliments_favoris`, `xs_nutrition_reglages`) |
 | Base d'aliments | `xsport/scripts/nutrition.py` → `xsport/src/nutrition/aliments.ts` (fichier généré) ; valeurs Ciqual dans `scripts/ciqual_extrait.json` |
+| Cardio et motivation (lot 5) | `supabase/70_xsport_motivation.sql`, `71_xsport_motivation_correctifs.sql` |
+| Coach, messages, annonces (lot 6) | `supabase/72_xsport_coach.sql` ; code dans `xsport/src/coach/` et `xsport/src/pages/coach/` |
 | Aperçu local avec données d'exemple | `xsport/apercu/` (faux client Supabase, jamais publié) |
 
 ## Commandes (dans `xsport/`)
@@ -28,6 +30,16 @@ npm run build      # vérifie les types puis compile dans ../public/xsport
 npm run icones     # régénère les icônes PNG (Python + Pillow)
 npm run apercu     # aperçu http://localhost:5199/xsport/ avec des données d'exemple (?vide=1 : compte sans données)
 ```
+
+## Espace coach, messages et annonces (lot 6)
+
+- Script `supabase/72_xsport_coach.sql`. Écrans adhérent : `/messages`, `/messages/:coach`, `/messages/annonces`, carte « Mon coach » sur l'accueil, réglage du partage dans le profil. Écrans coach : `/coach` (ses adhérents), `/coach/adherent/:id` (résumé, séances, programmes, nutrition), `/coach/adherent/:id/programme/:pid`, `/coach/messages`, `/coach/profil`. Portail admin : onglets **Coachs** et **Annonces**.
+- **Comptes coach** : invités depuis `/xsport/admin` → Coachs (route serveur `/api/xsport/admin/coach/inviter`), reliés à la fiche employé (`xs_comptes.employe_id`, rôle `coach`). Jamais de profil de gestion.
+- **Lien automatique par discipline** (`xs_liens()`) : coach d'une discipline dans Sports & Tarifs (nom identique à la fiche employé) × adhérents XSPORT inscrits à cette discipline. Rien à saisir en plus.
+- **Ce que voit le coach** : séances, séries, programmes, pesées, mensurations, repas, eau, activités, objectifs, badges (règles de lecture `… OR user_id = ANY (xs_adherents_visibles())`). **Jamais** `xs_photos` (vérifié par `coach.test.ts`). Photos de profil seulement (`avatar-…`) côté fichiers. L'adhérent peut arrêter le partage (`xs_comptes.partage_coach`) : la discussion reste possible.
+- Le coach crée des programmes (`xs_programmes.coach_id`), commente une séance (message relié à `seance_id`, affiché sous la séance dans l'historique), fixe les objectifs de la semaine (`xs_objectifs_semaine.coach_id` ; l'adhérent peut les remplacer).
+- **Messages** : table `xs_messages` (adhérent, coach, auteur), envoi par `xs_envoyer_message` (contact vérifié, 30 messages / 5 min au plus), reçus en direct (Supabase Realtime) avec relecture toutes les 20 s en secours ; pastilles par `xs_notifications`. **Annonces** : `xs_annonces`, publiées par le super_admin.
+- Aperçu : `?coach` (espace coach), `?admin` (portail admin) en plus des options existantes.
 
 ## Cardio et motivation (lot 5)
 

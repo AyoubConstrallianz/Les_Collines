@@ -29,7 +29,8 @@ export default function Activer() {
   const [params] = useSearchParams();
   const { session, moi, rafraichir, definirMoi } = useSession();
   const jeton = params.get('t');
-  const prenom = params.get('n') || moi?.client?.prenom || '';
+  const prenom = params.get('n') || moi?.client?.prenom || moi?.coach?.prenom || '';
+  const coach = params.get('r') === 'coach' || moi?.compte?.role === 'coach';
   // Sans jeton, on peut finir une activation commencée (compte connecté encore « invité »)
   const sansJetonPossible = !jeton && !!session && moi?.compte?.statut === 'invite';
   const invitation = sansJetonPossible || params.get('type') !== 'reset';
@@ -109,7 +110,7 @@ export default function Activer() {
         </ul>
         {invitation ? (
           <div className="pile-serree">
-            <Coche coche={accord} onChange={setAccord}>{t('activer.consentement')}</Coche>
+            <Coche coche={accord} onChange={setAccord}>{coach ? t('activer.consentement_coach') : t('activer.consentement')}</Coche>
             <Link className="lien-petit" to="/confidentialite">{t('activer.lire_confidentialite')}</Link>
           </div>
         ) : null}

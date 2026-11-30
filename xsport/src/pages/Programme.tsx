@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../lib/session';
@@ -108,7 +108,12 @@ function Vue({ programme, nom, description, contenu, modeleId, onChange }: {
   return (
     <Ecran retour titre={nom}>
       {description ? <p className="texte-doux">{description}</p> : null}
-      {programme?.actif ? <div><Pastille ton="ok">{t('entrainement.suivi')}</Pastille></div> : null}
+      {programme?.actif || programme?.coach_id ? (
+        <div className="rangee">
+          {programme.actif ? <Pastille ton="ok">{t('entrainement.suivi')}</Pastille> : null}
+          {programme.coach_id ? <Pastille ton="neutre">{t('messages.par_coach')}</Pastille> : null}
+        </div>
+      ) : null}
       {message ? <Message ton={message.ton}>{message.texte}</Message> : null}
       {enCours ? <Message ton="info">{t('entrainement.deja_en_cours')}</Message> : null}
 
@@ -158,9 +163,12 @@ function Vue({ programme, nom, description, contenu, modeleId, onChange }: {
   );
 }
 
-/** Création ou modification d'un programme */
-function Editeur({ initial, nomInitial, programme, onFini }: {
+/** Création ou modification d'un programme (aussi utilisé par le coach : « sauver » et « apres » remplacent l'enregistrement de l'adhérent) */
+export function Editeur({ initial, nomInitial, programme, onFini, sauver, apres, extra }: {
   initial: ContenuProgramme; nomInitial: string; programme?: TProgramme; onFini: () => Promise<void> | void;
+  sauver?: (id: string | null, nom: string, contenu: ContenuProgramme) => Promise<string>;
+  apres?: (id: string) => string;
+  extra?: ReactNode;
 }) {
   const { t } = useTranslation();
   const l = langueActuelle();
@@ -208,6 +216,12 @@ function Editeur({ initial, nomInitial, programme, onFini }: {
     };
     setCharge(true);
     try {
+      if (sauver) {
+        const id = await sauver(programme?.id ?? null, nom.trim().slice(0, 60), propre);
+        await onFini();
+        if (apres) navigate(apres(id), { replace: true });
+        return;
+      }
       const premier = !programme && !programmes?.some(p => p.actif);
       const id = await sauverProgramme(programme?.id ?? null, nom.trim().slice(0, 60), programme?.modele ?? null, propre, premier);
       await onFini();
@@ -268,9 +282,10 @@ function Editeur({ initial, nomInitial, programme, onFini }: {
           + {t('entrainement.ajouter_jour')}
         </Bouton>
       ) : null}
+      {extra}
       {message ? <Message ton={message.ton}>{message.texte}</Message> : null}
       <div className="rangee-boutons">
-        <Bouton variante="secondaire" onClick={() => (programme ? onFini() : navigate(-1))}>{t('common.annuler')}</Bouton>
+        <Bouton variante="secondaire" onClick={() => (programme && !sauver ? onFini() : navigate(-1))}>{t('common.annuler')}</Bouton>
         <Bouton chargement={charge} onClick={enregistrer}>{t('common.enregistrer')}</Bouton>
       </div>
 

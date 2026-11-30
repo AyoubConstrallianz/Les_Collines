@@ -10,6 +10,9 @@ import { LANGUES, langueActuelle } from '../i18n';
 import type { Langue, LigneAdmin } from '../lib/types';
 import { Wordmark } from '../components/Logo';
 import { Bouton, Message, Pastille, Segment, type Ton } from '../components/ui';
+import { AdminAnnonces, AdminCoachs } from './AdminCoachs';
+
+type Vue = 'adherents' | 'coachs' | 'annonces';
 
 type Retour = { ton: 'succes' | 'erreur'; texte: string };
 const PAGE = 50;
@@ -120,6 +123,7 @@ export default function Admin() {
   const [filtre, setFiltre] = useState<Filtre>('tous');
   const [limite, setLimite] = useState(PAGE);
   const [retour, setRetour] = useState<Retour | null>(null);
+  const [vue, setVue] = useState<Vue>('adherents');
 
   const charger = useCallback(async () => {
     const { data, error } = await supabase.rpc('xs_admin_liste');
@@ -143,13 +147,22 @@ export default function Admin() {
       <header className="admin-tete">
         <div className="admin-titre">
           <Wordmark className="logo-petit" />
-          <h1>{t('admin.titre')}</h1>
+          <h1>{t(`admin.v_${vue}`)}</h1>
         </div>
         <Bouton variante="secondaire" className="btn-petit" onClick={async () => { await deconnecter(); navigate('/connexion', { replace: true }); }}>
           {t('common.deconnexion')}
         </Bouton>
       </header>
 
+      <Segment<Vue> label={t('admin.titre')} valeur={vue} onChange={setVue} options={[
+        { valeur: 'adherents', texte: t('admin.v_adherents') },
+        { valeur: 'coachs', texte: t('admin.v_coachs') },
+        { valeur: 'annonces', texte: t('admin.v_annonces') }
+      ]} />
+
+      {vue === 'coachs' ? <AdminCoachs /> : null}
+      {vue === 'annonces' ? <AdminAnnonces /> : null}
+      {vue === 'adherents' ? (<>
       <div className="stats">
         <div><span>{t('admin.actifs')}</span><b>{stats.actifs}</b></div>
         <div><span>{t('admin.attente')}</span><b>{stats.attente}</b></div>
@@ -190,6 +203,7 @@ export default function Admin() {
           ) : null}
         </>
       ) : null}
+      </>) : null}
 
       <p className="note-bas">{t('admin.pied')}</p>
     </main>

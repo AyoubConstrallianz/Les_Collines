@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// XSPORT — API serveur (invitations, mot de passe oublié, portail admin)
+// XSPORT — API serveur (invitations des adhérents et des coachs, mot de passe oublié, portail admin)
 //   Les actions sur les comptes utilisent la clé secrète Supabase (jamais envoyée au navigateur).
 //   Les actions du portail sont réservées au super_admin : son jeton est vérifié à chaque appel.
 //   Variables Vercel utilisées : SUPABASE_SERVICE_KEY, GMAIL_USER, GMAIL_APP_PASSWORD
@@ -69,6 +69,7 @@ async function creerLien(compte, type) {
   if (!jeton) throw new Erreur(502, "Supabase n'a pas renvoyé de lien.");
   const p = new URLSearchParams({ t: jeton, type });
   if (compte.prenom) p.set('n', compte.prenom);
+  if (compte.coach) p.set('r', 'coach');
   return `${XSPORT_URL}/activer?${p.toString()}`;
 }
 
@@ -76,11 +77,15 @@ async function creerLien(compte, type) {
 const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function contenuEmail({ prenom, lien, type }) {
-  const invite = type === 'invite';
-  const fr = invite
+  const invite = type === 'invite' || type === 'invite_coach';
+  const fr = type === 'invite_coach'
+    ? { objet: 'Votre espace coach XSPORT est prêt', intro: "La salle Les Collines vous ouvre votre espace coach XSPORT : suivez les séances et les progrès de vos adhérents, préparez leurs programmes et échangez avec eux.", bouton: 'Créer mon mot de passe' }
+    : invite
     ? { objet: 'Votre accès XSPORT est prêt', intro: "La salle Les Collines vous ouvre l'accès à XSPORT, votre application de suivi : séances, nutrition, poids et progrès.", bouton: 'Créer mon mot de passe' }
     : { objet: 'Nouveau mot de passe XSPORT', intro: 'Vous avez demandé à changer votre mot de passe XSPORT.', bouton: 'Choisir un nouveau mot de passe' };
-  const ar = invite
+  const ar = type === 'invite_coach'
+    ? { objet: 'فضاء المدرب في XSPORT جاهز', intro: 'تفتح لك قاعة Les Collines فضاء المدرب في XSPORT: تابع حصص منخرطيك وتقدّمهم، وأعدّ برامجهم وتواصل معهم.', bouton: 'إنشاء كلمة المرور' }
+    : invite
     ? { objet: 'حسابك في XSPORT جاهز', intro: 'تفتح لك قاعة Les Collines حسابك في XSPORT، تطبيقك لمتابعة الحصص والتغذية والوزن والتقدّم.', bouton: 'إنشاء كلمة المرور' }
     : { objet: 'كلمة مرور جديدة لـ XSPORT', intro: 'طلبت تغيير كلمة المرور الخاصة بحسابك في XSPORT.', bouton: 'اختيار كلمة مرور جديدة' };
   const p = echap(prenom || '');
@@ -137,10 +142,36 @@ async function lireCompte(clientId) {
   const r = await sb(`/rest/v1/xs_comptes?client_id=eq.${clientId}&select=*`);
   return r && r[0];
 }
+async function lireEmploye(employeId) {
+  const r = await sb(`/rest/v1/employes?id=eq.${employeId}&select=id,prenom,nom,poste,actif`);
+  return r && r[0];
+}
+// Compte visé par une action du portail : adhérent (client_id) ou coach (employe_id), avec son prénom
+async function compteVise(req) {
+  const corps = req.body || {};
+  if (corps.employe_id !== undefined) {
+    const id = String(corps.employe_id || '');
+    if (!UUID.test(id)) throw new Erreur(400, 'Coach invalide.');
+    const r = await sb(`/rest/v1/xs_comptes?employe_id=eq.${id}&select=*`);
+    const compte = r && r[0];
+    if (!compte) throw new Erreur(404, "Ce coach n'a pas d'accès XSPORT.");
+    const e = await lireEmploye(id);
+    return { compte, prenom: e && e.prenom };
+  }
+  const compte = await lireCompte(clientIdDe(req));
+  if (!compte) throw new Erreur(404, "Ce client n'a pas d'accès XSPORT.");
+  const client = await lireClient(compte.client_id);
+  return { compte, prenom: client && client.prenom };
+}
+async function prenomDe(compte) {
+  if (compte.employe_id) { const e = await lireEmploye(compte.employe_id); return e && e.prenom; }
+  if (compte.client_id) { const c = await lireClient(compte.client_id); return c && c.prenom; }
+  return '';
+}
 
 // Envoie le lien ; si l'e-mail échoue, le compte reste créé et le portail peut renvoyer.
 async function envoyerLien(compte, prenom, type) {
-  const lien = await creerLien({ email: compte.email, prenom }, type);
+  const lien = await creerLien({ email: compte.email, prenom, coach: type === 'invite_coach' }, type === 'invite_coach' ? 'invite' : type);
   try {
     await envoyerEmail(compte.email, contenuEmail({ prenom, lien, type }));
     return { email_envoye: true };
@@ -182,14 +213,43 @@ router.post('/admin/inviter', gerer(async req => {
   if (client.statut === 'Suspendu') throw new Erreur(409, 'Ce client est suspendu dans la gestion.');
   if (await lireCompte(clientId)) throw new Erreur(409, 'Ce client a déjà un accès XSPORT (utilisez « Renvoyer »).');
 
+  await creerCompte({ email, role: 'adherent', prenom: client.prenom, nom: client.nom,
+    ligne: { client_id: clientId, email, langue, statut: 'invite', invite_le: new Date().toISOString(), invite_par: admin.id } });
+  const envoi = await envoyerLien({ email }, client.prenom, 'invite');
+  return { ok: true, ...envoi };
+}));
+
+// Inviter un coach (fiche employé de la gestion)
+router.post('/admin/coach/inviter', gerer(async req => {
+  const admin = await verifierAdmin(req);
+  const employeId = String((req.body || {}).employe_id || '');
+  if (!UUID.test(employeId)) throw new Erreur(400, 'Coach invalide.');
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const langue = LANGUES.includes(req.body.langue) ? req.body.langue : 'fr';
+  if (!EMAIL.test(email) || email.length > 200) throw new Erreur(400, 'Adresse e-mail invalide.');
+
+  const employe = await lireEmploye(employeId);
+  if (!employe) throw new Erreur(404, 'Employé introuvable.');
+  if (employe.actif === false) throw new Erreur(409, "Cet employé n'est plus en poste.");
+  const deja = await sb(`/rest/v1/xs_comptes?employe_id=eq.${employeId}&select=user_id`);
+  if (deja && deja[0]) throw new Erreur(409, 'Ce coach a déjà un accès XSPORT (utilisez « Renvoyer »).');
+
+  await creerCompte({ email, role: 'coach', prenom: employe.prenom, nom: employe.nom,
+    ligne: { role: 'coach', employe_id: employeId, email, langue, statut: 'invite', invite_le: new Date().toISOString(), invite_par: admin.id } });
+  const envoi = await envoyerLien({ email }, employe.prenom, 'invite_coach');
+  return { ok: true, ...envoi };
+}));
+
+// Compte Supabase + ligne xs_comptes ; jamais de profil de gestion
+async function creerCompte({ email, role, prenom, nom, ligne }) {
   let user;
   try {
     user = await sb('/auth/v1/admin/users', {
       method: 'POST',
       body: {
         email, email_confirm: true,
-        app_metadata: { xsport_role: 'adherent' },
-        user_metadata: { prenom: client.prenom || '', nom: client.nom || '' }
+        app_metadata: { xsport_role: role },
+        user_metadata: { prenom: prenom || '', nom: nom || '' }
       }
     });
   } catch (e) {
@@ -201,44 +261,35 @@ router.post('/admin/inviter', gerer(async req => {
   const userId = user && (user.id || (user.user && user.user.id));
   if (!userId) throw new Erreur(502, "Supabase n'a pas renvoyé le compte créé.");
 
-  // Sécurité : un adhérent ne doit jamais avoir de profil de gestion
+  // Sécurité : un compte XSPORT ne doit jamais avoir de profil de gestion
   await sb(`/rest/v1/profils?id=eq.${userId}`, { method: 'DELETE' });
 
   try {
-    await sb('/rest/v1/xs_comptes', {
-      method: 'POST',
-      headers: { Prefer: 'return=minimal' },
-      body: { user_id: userId, client_id: clientId, email, langue, statut: 'invite', invite_le: new Date().toISOString(), invite_par: admin.id }
-    });
+    await sb('/rest/v1/xs_comptes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { user_id: userId, ...ligne } });
   } catch (e) {
     await sb(`/auth/v1/admin/users/${userId}`, { method: 'DELETE' }).catch(() => {});
     throw e;
   }
-
-  const envoi = await envoyerLien({ email }, client.prenom, 'invite');
-  return { ok: true, ...envoi };
-}));
+  return userId;
+}
 
 // Renvoyer le lien (invitation non utilisée, ou mot de passe oublié par l'adhérent)
 router.post('/admin/renvoyer', gerer(async req => {
   await verifierAdmin(req);
-  const clientId = clientIdDe(req);
-  const compte = await lireCompte(clientId);
-  if (!compte) throw new Erreur(404, "Ce client n'a pas d'accès XSPORT.");
+  const { compte, prenom } = await compteVise(req);
   if (compte.statut === 'suspendu') throw new Erreur(409, "L'accès est suspendu : réactivez-le d'abord.");
-  const client = await lireClient(clientId);
   await sb(`/rest/v1/xs_comptes?user_id=eq.${compte.user_id}`, {
     method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { invite_le: new Date().toISOString() }
   });
-  const envoi = await envoyerLien(compte, client && client.prenom, compte.statut === 'invite' ? 'invite' : 'reset');
+  const type = compte.statut !== 'invite' ? 'reset' : compte.role === 'coach' ? 'invite_coach' : 'invite';
+  const envoi = await envoyerLien(compte, prenom, type);
   return { ok: true, ...envoi };
 }));
 
 // Suspendre : plus de connexion possible, les données sont gardées
 router.post('/admin/suspendre', gerer(async req => {
   await verifierAdmin(req);
-  const compte = await lireCompte(clientIdDe(req));
-  if (!compte) throw new Erreur(404, "Ce client n'a pas d'accès XSPORT.");
+  const { compte } = await compteVise(req);
   await sb(`/auth/v1/admin/users/${compte.user_id}`, { method: 'PUT', body: { ban_duration: '876000h' } });
   await sb(`/rest/v1/xs_comptes?user_id=eq.${compte.user_id}`, {
     method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { statut: 'suspendu' }
@@ -249,8 +300,7 @@ router.post('/admin/suspendre', gerer(async req => {
 // Réactiver
 router.post('/admin/reactiver', gerer(async req => {
   await verifierAdmin(req);
-  const compte = await lireCompte(clientIdDe(req));
-  if (!compte) throw new Erreur(404, "Ce client n'a pas d'accès XSPORT.");
+  const { compte } = await compteVise(req);
   await sb(`/auth/v1/admin/users/${compte.user_id}`, { method: 'PUT', body: { ban_duration: 'none' } });
   await sb(`/rest/v1/xs_comptes?user_id=eq.${compte.user_id}`, {
     method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { statut: compte.active_le ? 'actif' : 'invite' }
@@ -261,8 +311,7 @@ router.post('/admin/reactiver', gerer(async req => {
 // Supprimer l'accès : compte, profil et photos. La fiche client de la gestion n'est pas touchée.
 router.post('/admin/supprimer', gerer(async req => {
   await verifierAdmin(req);
-  const compte = await lireCompte(clientIdDe(req));
-  if (!compte) throw new Erreur(404, "Ce client n'a pas d'accès XSPORT.");
+  const { compte } = await compteVise(req);
   const fichiers = await sb('/storage/v1/object/list/xsport', {
     method: 'POST', body: { prefix: compte.user_id + '/', limit: 1000 }
   }).catch(() => []);
@@ -285,12 +334,9 @@ router.post('/mot-de-passe-oublie', gerer(async req => {
   if (now - (_dernierEnvoi.get(email) || 0) < 60000) return { ok: true };
   _dernierEnvoi.set(email, now);
 
-  const comptes = await sb(`/rest/v1/xs_comptes?email=eq.${encodeURIComponent(email)}&statut=eq.actif&select=user_id,email,client_id`);
+  const comptes = await sb(`/rest/v1/xs_comptes?email=eq.${encodeURIComponent(email)}&statut=eq.actif&select=user_id,email,client_id,employe_id`);
   const compte = comptes && comptes[0];
-  if (compte) {
-    const client = await lireClient(compte.client_id);
-    await envoyerLien(compte, client && client.prenom, 'reset');
-  }
+  if (compte) await envoyerLien(compte, await prenomDe(compte), 'reset');
   return { ok: true };
 }));
 
