@@ -2,3 +2,6 @@ node_modules/
 .env
 public/uploads/*
 !public/uploads/.gitkeep
+
+# Fichier de travail du compilateur TypeScript (XSPORT)
+*.tsbuildinfo
