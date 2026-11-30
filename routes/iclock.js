@@ -205,9 +205,12 @@ async function reglages(req, res, viaPush) {
   if (!sn) return texte(res, 'ERROR');
   const acc = viaPush || estAcc(req);
   try {
-    const st = await rpc('acces_connexion', { p_sn: sn, p_ip: ipDe(req), p_infos: requeteDe(req), p_protocole: acc ? 'acc' : 'att' });
+    // Protocole non reconnu dans la requête : on garde celui déjà noté (un appareil « acc » qui redémarre
+    // n'envoie pas toujours DeviceType/pushver et ne doit pas repasser en « att » : sinon plus aucun droit d'ouvrir)
+    const st = await rpc('acces_connexion', { p_sn: sn, p_ip: ipDe(req), p_infos: requeteDe(req), p_protocole: acc ? 'acc' : '' });
     if (!st) return texte(res, 'UNKNOWN DEVICE', 403);
-    const rep = acc ? optionsAcc(sn) : optionsAtt(sn, st);
+    // Protocole déjà noté pour cet appareil (script 75) : réponse « acc » même si la requête ne le précise pas
+    const rep = acc || st.protocole === 'acc' ? optionsAcc(sn) : optionsAtt(sn, st);
     await journal(sn, req, viaPush ? corpsDe(req) : null, rep);
     texte(res, rep);
   } catch (e) {
