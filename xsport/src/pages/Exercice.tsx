@@ -8,6 +8,8 @@ import { formatDate } from '../lib/utils';
 import { langueActuelle } from '../i18n';
 import { Silhouette, useFormatRecord, useFormatSerie } from '../components/Exercices';
 import { Carte, Ecran, Message, Pastille } from '../components/ui';
+import { useMedias } from '../salle/donnees';
+import { PhotoSalle, VideoExercice } from '../components/Medias';
 
 /** Fiche d'un exercice : muscles, exécution, points clés et historique personnel */
 export default function Exercice() {
@@ -22,6 +24,7 @@ export default function Exercice() {
   const [envoi, setEnvoi] = useState(false);
   const formatSerie = useFormatSerie();
   const formatRecord = useFormatRecord();
+  const media = useMedias()[id];
 
   useEffect(() => {
     if (!e) return;
@@ -64,6 +67,8 @@ export default function Exercice() {
         <Pastille ton={e.niveau === 'debutant' ? 'ok' : e.niveau === 'intermediaire' ? 'attention' : 'alerte'}>{t(`profil.niv_${e.niveau}`)}</Pastille>
       </div>
       {erreur ? <Message ton="erreur">{erreur}</Message> : null}
+      {media?.photo_path ? <PhotoSalle chemin={media.photo_path} alt={texte?.[0] ?? ''} className="photo-exercice" /> : null}
+      {media?.youtube ? <VideoExercice id={media.youtube} titre={texte?.[0] ?? ''} /> : null}
 
       <Carte titre={t('entrainement.muscles')}>
         <Silhouette principaux={e.principaux} secondaires={e.secondaires} />

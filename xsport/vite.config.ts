@@ -50,6 +50,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // Réception des notifications (public/push-sw.js)
+        importScripts: ['push-sw.js'],
         navigateFallback: '/xsport/index.html',
         navigateFallbackAllowlist: [/^\/xsport\//],
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],

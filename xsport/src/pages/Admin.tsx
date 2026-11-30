@@ -11,8 +11,9 @@ import type { Langue, LigneAdmin } from '../lib/types';
 import { Wordmark } from '../components/Logo';
 import { Bouton, Message, Pastille, Segment, type Ton } from '../components/ui';
 import { AdminAnnonces, AdminCoachs } from './AdminCoachs';
+import { AdminAide, AdminDefis, AdminExercices, AdminMachines, AdminTableau } from './AdminSalle';
 
-type Vue = 'adherents' | 'coachs' | 'annonces';
+type Vue = 'tableau' | 'adherents' | 'coachs' | 'machines' | 'exercices' | 'defis' | 'annonces' | 'aide';
 
 type Retour = { ton: 'succes' | 'erreur'; texte: string };
 const PAGE = 50;
@@ -123,7 +124,7 @@ export default function Admin() {
   const [filtre, setFiltre] = useState<Filtre>('tous');
   const [limite, setLimite] = useState(PAGE);
   const [retour, setRetour] = useState<Retour | null>(null);
-  const [vue, setVue] = useState<Vue>('adherents');
+  const [vue, setVue] = useState<Vue>('tableau');
 
   const charger = useCallback(async () => {
     const { data, error } = await supabase.rpc('xs_admin_liste');
@@ -155,10 +156,21 @@ export default function Admin() {
       </header>
 
       <Segment<Vue> label={t('admin.titre')} valeur={vue} onChange={setVue} options={[
+        { valeur: 'tableau', texte: t('admin.v_tableau') },
         { valeur: 'adherents', texte: t('admin.v_adherents') },
         { valeur: 'coachs', texte: t('admin.v_coachs') },
-        { valeur: 'annonces', texte: t('admin.v_annonces') }
+        { valeur: 'machines', texte: t('admin.v_machines') },
+        { valeur: 'exercices', texte: t('admin.v_exercices') },
+        { valeur: 'defis', texte: t('admin.v_defis') },
+        { valeur: 'annonces', texte: t('admin.v_annonces') },
+        { valeur: 'aide', texte: t('admin.v_aide') }
       ]} />
+
+      {vue === 'tableau' ? <AdminTableau /> : null}
+      {vue === 'machines' ? <AdminMachines /> : null}
+      {vue === 'exercices' ? <AdminExercices /> : null}
+      {vue === 'defis' ? <AdminDefis /> : null}
+      {vue === 'aide' ? <AdminAide /> : null}
 
       {vue === 'coachs' ? <AdminCoachs /> : null}
       {vue === 'annonces' ? <AdminAnnonces /> : null}

@@ -9,6 +9,7 @@ import { formatDate, reglesMdp } from '../lib/utils';
 import { LANGUES, langueActuelle } from '../i18n';
 import type { Langue } from '../lib/types';
 import { Bouton, Carte, Champ, Ecran, Message, Segment } from '../components/ui';
+import { CarteMesDonnees, CarteNotifications } from '../components/MesReglages';
 
 export default function Reglages() {
   const { t, i18n } = useTranslation();
@@ -92,6 +93,15 @@ export default function Reglages() {
           <Bouton type="submit" variante="secondaire" chargement={chargeMdp} disabled={!actuel || !nouveau}>{t('reglages.mdp_changer')}</Bouton>
         </form>
       </Carte>
+
+      <CarteNotifications />
+
+      <Link className="carte-lien" to={moi?.compte?.role === 'coach' ? '/coach/aide' : '/aide'}>
+        <span className="carte-lien-texte"><b>❓ {t('aide.titre')}</b><small>{t('aide.lien_texte')}</small></span>
+        <span className="lien-carte">›</span>
+      </Link>
+
+      <CarteMesDonnees />
 
       <Carte titre={t('reglages.confidentialite')}>
         {moi?.compte?.consentement_le ? (

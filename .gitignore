@@ -5,3 +5,6 @@ public/uploads/*
 
 # Fichier de travail du compilateur TypeScript (XSPORT)
 *.tsbuildinfo
+
+# Clés XSPORT (à copier dans Vercel, jamais sur GitHub)
+xsport-cles-vercel.txt

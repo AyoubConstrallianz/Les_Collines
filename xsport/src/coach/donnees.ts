@@ -7,6 +7,7 @@ import type { ContenuProgramme } from '../exercices/modeles';
 import type { Progression } from '../motivation/niveaux';
 import type { Niveau, Objectif } from '../lib/types';
 import type { MessageXs } from './messages';
+import { signalerAnnonce, signalerMessage } from '../lib/notifications';
 
 export interface Contact { user_id: string; prenom: string; nom: string; photo_path: string | null; sports: string[]; non_lus: number }
 export interface Conversation {
@@ -138,7 +139,9 @@ export async function lireMessages(avec: string): Promise<MessageXs[]> {
 }
 
 export async function envoyerMessage(avec: string, texte: string, seance: string | null = null): Promise<number> {
-  return rpc<number>('xs_envoyer_message', { p_avec: avec, p_texte: texte, p_seance: seance });
+  const id = await rpc<number>('xs_envoyer_message', { p_avec: avec, p_texte: texte, p_seance: seance });
+  signalerMessage(id);
+  return id;
 }
 
 export async function marquerLus(avec: string): Promise<void> {
@@ -211,7 +214,11 @@ export interface LigneCoach {
   xs_statut: 'invite' | 'actif' | 'suspendu' | null; xs_email: string | null; invite_le: string | null; active_le: string | null;
 }
 export const lireCoachsAdmin = () => rpc<LigneCoach[]>('xs_admin_coachs');
-export const publierAnnonce = (titre: string, texte: string) => rpc<number>('xs_admin_annonce', { p_titre: titre, p_texte: texte });
+export async function publierAnnonce(titre: string, texte: string): Promise<number> {
+  const id = await rpc<number>('xs_admin_annonce', { p_titre: titre, p_texte: texte });
+  signalerAnnonce(id);
+  return id;
+}
 export const supprimerAnnonce = (id: number) => rpc('xs_admin_supprimer_annonce', { p_id: id });
 export async function lireAnnoncesAdmin(): Promise<Annonce[]> {
   const { data, error } = await supabase.from('xs_annonces').select('id,titre,texte,created_at').order('created_at', { ascending: false }).limit(100);

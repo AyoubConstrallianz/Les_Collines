@@ -22,6 +22,7 @@ app.set('views', path.join(__dirname, 'views'));
 
 // ── XSPORT : API (invitations, portail admin, mot de passe oublié) ──
 app.use('/api/xsport', require('./routes/xsport-api'));
+app.use('/api/xsport', require('./routes/xsport-push'));
 
 // ── API (avant le parseur JSON global : accepte des PDF jusqu'à 3 Mo) ──
 app.use('/api', apiRouter);

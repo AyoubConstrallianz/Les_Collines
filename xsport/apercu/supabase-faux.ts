@@ -157,7 +157,41 @@ if (modeCoach) {
 }
 if (modeAdmin) Object.assign(moi, { admin: true, compte: null });
 
+// Machines, médias et défis (lot 7)
+const machines = [
+  { id: 'm1', code: 'a1b2c3d4', nom: 'Presse à cuisses 45°', zone: 'Plateau musculation, fond à droite', description: 'Dossier au cran 3.\nPieds à largeur de hanches, au milieu de la plateforme.\nNe verrouillez pas les genoux en haut.', photo_path: null, exercices: ['presse_cuisses', 'mollets_assis'], actif: true },
+  { id: 'm2', code: 'e5f6a7b8', nom: 'Poulie haute', zone: 'Plateau musculation', description: null, photo_path: null, exercices: ['tirage_vertical', 'extension_triceps_poulie'], actif: true },
+  { id: 'm3', code: 'c9d0e1f2', nom: 'Rameur Concept2', zone: 'Espace cardio', description: 'Réglez la sangle sur le haut du pied.', photo_path: null, exercices: ['rameur'], actif: false }
+];
+const medias = [{ exercice: 'presse_cuisses', photo_path: null, youtube: 'dQw4w9WgXcQ' }];
+const defis = [
+  { id: 1, titre: 'Défi de décembre', description: '12 séances avant la fin de l’année : on finit 2026 en forme !', metrique: 'seances', cible: 12, debut: iso(0).slice(0, 8) + '01', fin: iso(0).slice(0, 8) + '28', points: 100, etat: 'en_cours', participe: true, reussi_le: null, valeur: 5, participants: 14 },
+  { id: 2, titre: '600 minutes de cardio', description: null, metrique: 'cardio_min', cible: 600, debut: iso(5), fin: iso(-25), points: 80, etat: 'en_cours', participe: false, reussi_le: null, valeur: 95, participants: 6 },
+  { id: 3, titre: 'Nutrition en janvier', description: 'Notez vos repas 20 jours en janvier.', metrique: 'jours_nutrition', cible: 20, debut: iso(-32), fin: iso(-62), points: 50, etat: 'a_venir', participe: false, reussi_le: null, valeur: 0, participants: 2 }
+];
+const classementDefi = [
+  { rang: 1, nom: 'Salma E.', valeur: 9, reussi: false, moi: false },
+  { rang: 2, nom: 'Yassine B.', valeur: 7, reussi: false, moi: false },
+  { rang: 3, nom: 'Karim B.', valeur: 5, reussi: false, moi: true },
+  { rang: 4, nom: 'Imane T.', valeur: 2, reussi: false, moi: false }
+];
+const statsAdmin = {
+  adherents_actifs: 42, adherents_invites: 7, coachs_actifs: 3, actifs_7j: 27, seances_7j: 61, seances_30j: 236, activites_7j: 34, repas_7j: 88, messages_7j: 45, scans_30j: 312,
+  par_jour: Array.from({ length: 14 }, (_, i) => ({ date: iso(13 - i), seances: [5, 9, 7, 11, 3, 2, 8, 10, 12, 6, 9, 4, 1, 7][i] })),
+  machines: [{ nom: 'Presse à cuisses 45°', scans: 88 }, { nom: 'Poulie haute', scans: 64 }, { nom: 'Rameur Concept2', scans: 41 }, { nom: 'Banc développé couché', scans: 19 }],
+  defis: [{ titre: 'Défi de décembre', fin: iso(-20), participants: 14, reussis: 2 }]
+};
+
+// Aide et réglages (lot 8)
+const faq = [
+  { id: 1, ordre: 10, actif: true, question_fr: 'Comment enregistrer une séance ?', reponse_fr: 'Entraînement → choisissez un programme → Démarrer. Cochez chaque série, puis « Terminer ».', question_ar: 'كيف أسجل حصة؟', reponse_ar: 'التمارين ← اختر برنامجًا ← ابدأ. أشّر على كل مجموعة ثم «إنهاء».', question_en: null, reponse_en: null },
+  { id: 2, ordre: 20, actif: true, question_fr: 'Que voit mon coach ?', reponse_fr: 'Vos séances, programmes, poids, mensurations et repas, jamais vos photos.', question_ar: null, reponse_ar: null, question_en: 'What does my coach see?', reponse_en: 'Your workouts, programs, weight, measurements and meals, never your photos.' },
+  { id: 3, ordre: 30, actif: true, question_fr: 'Comment contacter la salle ?', reponse_fr: 'À l’accueil, au 06 61 09 27 66 ou par e-mail.', question_ar: null, reponse_ar: null, question_en: null, reponse_en: null }
+];
+
 const tables: Record<string, unknown[]> = {
+  xs_faq: faq, xs_comptes: [{ notifs: { pesee: false } }],
+  xs_machines: machines, xs_exercices_medias: medias,
   xs_messages: messages, xs_annonces: annonces, xs_profils: [{ ...moi.profil, user_id: 'u' }],
   xs_badges_catalogue: catalogueBadges, xs_activites: activites,
   xs_repas: repas, xs_eau: eau, xs_nutrition_reglages: [], xs_aliments_perso: vide ? [] : [{ id: 'ap1', nom: 'Yaourt protéiné', kcal: 62, proteines: 10, glucides: 4, lipides: 0.5, fibres: 0, portion_g: 160 }],
@@ -194,6 +228,14 @@ export const supabase = {
     if (nom === 'xs_basculer_favori') return { data: true, error: null };
     if (nom === 'xs_progression') return { data: progression, error: null };
     if (nom === 'xs_classement') return { data: classement, error: null };
+    if (nom === 'xs_scanner_machine') return { data: machines[0], error: null };
+    if (nom === 'xs_defis') return { data: vide ? [] : defis, error: null };
+    if (nom === 'xs_defi_classement') return { data: classementDefi, error: null };
+    if (nom === 'xs_admin_stats') return { data: statsAdmin, error: null };
+    if (nom === 'xs_admin_defis') return { data: defis.map(d => ({ ...d, reussis: 1 })), error: null };
+    if (nom === 'xs_export') return { data: { genere_le: new Date().toISOString(), pesees, mensurations, seances, series, repas, activites, messages }, error: null };
+    if (nom === 'xs_notifs_maj') return { data: { pesee: false }, error: null };
+    if (nom.startsWith('xs_push_') || nom.includes('faq')) return { data: null, error: null };
     if (nom === 'xs_notifications') return { data: { messages: vide ? 0 : modeCoach ? 1 : 2, annonces: 1 }, error: null };
     if (nom === 'xs_mes_coachs') return { data: vide ? [] : [coach], error: null };
     if (nom === 'xs_conversations') return { data: vide ? [] : conversations, error: null };

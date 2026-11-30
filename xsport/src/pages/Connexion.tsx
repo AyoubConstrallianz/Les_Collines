@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../lib/session';
@@ -9,6 +9,10 @@ import { EnteteAuth } from '../components/EnteteAuth';
 export default function Connexion() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Page demandée avant la connexion (QR code d'une machine) : seulement un chemin interne /m/…
+  const supprime = params.get('supprime') === '1';
+  const suite = /^\/m\/[a-z0-9]{6,12}$/.test(params.get('suite') || '') ? params.get('suite')! : '/';
   const { session, moi, rafraichir, deconnecter } = useSession();
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
@@ -18,9 +22,9 @@ export default function Connexion() {
   // Déjà connecté : direction l'application (ou le portail pour le super_admin)
   useEffect(() => {
     if (!session || !moi || charge) return;
-    if (moi.compte) navigate('/', { replace: true });
+    if (moi.compte) navigate(suite, { replace: true });
     else if (moi.admin) navigate('/admin', { replace: true });
-  }, [session, moi, charge, navigate]);
+  }, [session, moi, charge, navigate, suite]);
 
   async function envoyer(e: FormEvent) {
     e.preventDefault();
@@ -38,7 +42,7 @@ export default function Connexion() {
     const m = await rafraichir();
     setCharge(false);
     if (!m) return setErreur(t('common.erreur'));
-    if (m.compte) navigate('/', { replace: true });
+    if (m.compte) navigate(suite, { replace: true });
     else if (m.admin) navigate('/admin', { replace: true });
     else {
       await deconnecter();
@@ -53,6 +57,7 @@ export default function Connexion() {
         <h1 className="titre-xl">{t('login.titre')}</h1>
         <p className="texte-doux">{t('login.sous_titre')}</p>
       </div>
+      {supprime ? <Message ton="succes">{t('aide.compte_supprime')}</Message> : null}
       <form className="pile" onSubmit={envoyer} noValidate>
         <Champ label={t('login.email')} type="email" inputMode="email" autoComplete="email" dir="ltr" required
           value={email} onChange={e => setEmail(e.target.value)} />

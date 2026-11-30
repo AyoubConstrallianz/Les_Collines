@@ -223,6 +223,11 @@ export function CartePartageCoach() {
   const { donnees } = useMesCoachs();
   const [charge, setCharge] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const ancre = useRef<HTMLDivElement>(null);
+  const avecCoach = !!donnees?.length;
+  useEffect(() => {
+    if (avecCoach && window.location.hash === '#coach') ancre.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [avecCoach]);
   if (!donnees || !donnees.length) return null;
   const oui = moi?.compte?.partage_coach !== false;
   async function changer(v: boolean) {
@@ -239,7 +244,7 @@ export function CartePartageCoach() {
     }
   }
   return (
-    <div id="coach">
+    <div id="coach" ref={ancre}>
       <Carte titre={donnees.length > 1 ? t('messages.mes_coachs') : t('messages.mon_coach')}>
         <p>{donnees.map(c => `${c.prenom} ${c.nom}`).join(', ')}</p>
         <Coche coche={oui} onChange={changer}>{t('messages.partage_coche')}</Coche>

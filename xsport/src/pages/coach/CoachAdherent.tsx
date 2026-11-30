@@ -33,7 +33,7 @@ export default function CoachAdherent() {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const onglet = (params.get('onglet') as Onglet) || 'resume';
-  const { donnees: f, erreur } = useFicheAdherent(id);
+  const { donnees: f, erreur, charger: rechargerFiche } = useFicheAdherent(id);
   const { donnees: profils } = useDonneesAdherent<ProfilBrut>('xs_profils', id, { ordre: 'user_id', max: 1, actif: !!f?.partage });
   const p = profils?.[0] ?? null;
 
@@ -76,7 +76,7 @@ export default function CoachAdherent() {
             { valeur: 'programmes', texte: t('coach.o_programmes') },
             { valeur: 'nutrition', texte: t('coach.o_nutrition') }
           ]} />
-          {onglet === 'resume' ? <Resume f={f} p={p} l={l} /> : null}
+          {onglet === 'resume' ? <Resume f={f} p={p} l={l} onChange={rechargerFiche} /> : null}
           {onglet === 'seances' ? <Seances id={id} /> : null}
           {onglet === 'programmes' ? <Programmes id={id} /> : null}
           {onglet === 'nutrition' ? <Nutrition id={id} p={p} age={age} /> : null}
@@ -87,9 +87,8 @@ export default function CoachAdherent() {
 }
 
 // ── Résumé : poids, objectifs de la semaine, niveau, mensurations ──
-function Resume({ f, p, l }: { f: FicheAdherent; p: ProfilBrut | null; l: ReturnType<typeof langueActuelle> }) {
+function Resume({ f, p, l, onChange }: { f: FicheAdherent; p: ProfilBrut | null; l: ReturnType<typeof langueActuelle>; onChange: () => Promise<void> }) {
   const { t } = useTranslation();
-  const { charger } = useFicheAdherent(f.user_id);
   const { donnees: brutes } = useDonneesAdherent<Pesee>('xs_pesees', f.user_id, { ordre: 'date', asc: true, max: 400 });
   const { donnees: mens } = useDonneesAdherent<Mensuration>('xs_mensurations', f.user_id, { ordre: 'date', asc: true, max: 100 });
   const [edition, setEdition] = useState(false);
@@ -123,7 +122,7 @@ function Resume({ f, p, l }: { f: FicheAdherent; p: ProfilBrut | null; l: Return
       {prog ? (
         <Carte titre={t('motivation.semaine')} action={<button type="button" className="lien-carte" onClick={() => setEdition(!edition)}>{edition ? t('common.annuler') : t('common.modifier')}</button>}>
           {edition ? (
-            <EditionObjectifs p={prog} sauver={o => coachObjectifs(f.user_id, o)} onFini={async () => { oublier(`coach-fiche:${f.user_id}`); await charger(); setEdition(false); }} />
+            <EditionObjectifs p={prog} sauver={o => coachObjectifs(f.user_id, o)} onFini={async () => { oublier(`coach-fiche:${f.user_id}`); await onChange(); setEdition(false); }} />
           ) : (
             <div className="objectifs-semaine">
               {objectifsSemaine(prog).map(([cle, fait, c]) => (

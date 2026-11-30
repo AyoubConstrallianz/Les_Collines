@@ -31,6 +31,25 @@ npm run icones     # régénère les icônes PNG (Python + Pillow)
 npm run apercu     # aperçu http://localhost:5199/xsport/ avec des données d'exemple (?vide=1 : compte sans données)
 ```
 
+## Notifications, assistant, mes données (lot 8)
+
+- Script `supabase/74_xsport_notifications_aide.sql`. Serveur : `routes/xsport-push.js` (monté sur `/api/xsport`), outil `web-push` (licence MPL-2.0, version figée 3.6.7).
+- **Notifications** (Web Push) : l'adhérent les active dans Réglages (`src/lib/notifications.ts`) ; le service worker les reçoit (`xsport/public/push-sw.js`, chargé par `workbox.importScripts`). Sur iPhone, il faut l'application installée sur l'écran d'accueil (iOS 16.4+).
+  - Messages et annonces : l'application prévient le serveur juste après l'envoi (`/push/message`, `/push/annonce`). La notification d'un message ne montre **jamais son texte** (écran verrouillé), seulement le prénom de l'expéditeur.
+  - Rappels du jour (inactivité 5 jours, défi qui finit dans 2 jours, pesée du lundi) : Vercel appelle `/api/xsport/cron/rappels` chaque jour à 17 h UTC (`vercel.json` → `crons`) avec `CRON_SECRET` ; la base prépare la liste sans doublon (`xs_rappels_du_jour`, clé secrète seulement).
+  - Variables Vercel : `XSPORT_VAPID_PUBLIC`, `XSPORT_VAPID_PRIVATE`, `CRON_SECRET` (valeurs dans le fichier local `xsport-cles-vercel.txt`, jamais sur GitHub). Nouvelles clés : `npx web-push generate-vapid-keys` (les téléphones devront réactiver les notifications).
+  - Chaque compte choisit ce qu'il reçoit (`xs_comptes.notifs`).
+- **Assistant** : conseils calculés sur le téléphone (`src/assistant/conseils.ts`, testés) affichés sur l'accueil ; page **Aide** (`/aide`) avec les questions fréquentes de `xs_faq`, modifiables dans le portail (onglet Aide ; le français est obligatoire, sinon il s'affiche à la place des traductions).
+- **Mes données** (Réglages) : fichier complet JSON (`xs_export`) et tableaux CSV pour Excel (séparateur `;`, BOM). **Suppression du compte** par l'adhérent : mot de passe redemandé par le serveur (`/compte/supprimer`), photos puis compte Supabase supprimés ; toutes les données XSPORT suivent ; la fiche client de la gestion n'est jamais touchée. Les comptes coach sont supprimés par l'administration.
+
+## Machines, médias des exercices, défis, tableau de bord (lot 7)
+
+- Script `supabase/73_xsport_machines_defis.sql`. Code dans `xsport/src/salle/` et `pages/Machine.tsx`, `pages/Defi.tsx`, `pages/AdminSalle.tsx`.
+- **Machines et QR codes** : fiches dans `/xsport/admin` → Machines (nom, zone, réglages, photo, exercices). Chaque fiche a un code fixe ; le QR code (outil `qrcode`, dessiné sur l'appareil) contient `https://www.lescollinesfitness.com/xsport/m/<code>`. Bouton « Imprimer les QR codes » : planche A4 de 3 étiquettes par ligne. Le scan ouvre `/m/<code>` (connexion puis retour automatique) : réglages, exercices avec « la dernière fois », vidéos, ajout à la séance en cours ou démarrage d'une séance. Un passage est compté par adhérent et par demi-heure (`xs_scans`).
+- **Photos et vidéos des exercices** : `/xsport/admin` → Exercices. Photos dans l'espace public `xsport-salle` (pas de données personnelles, écriture réservée au super_admin), réduites à 1280 px. Vidéos : lien YouTube « non répertorié », seul l'identifiant est gardé (`xs_exercices_medias.youtube`) ; lecteur `youtube-nocookie.com` chargé seulement au toucher.
+- **Défis** : créés dans l'admin (métrique, objectif, dates, points). Progression calculée par la base (`xs_defi_valeur`) sur la période, réussite revérifiée à chaque progrès (`xs_defis_maj`), points ajoutés dans `xs_points`. Classement visible des seuls participants. Écrans : carte dans « Ma progression », `/motivation/defis/:id`.
+- **Tableau de bord** (`xs_admin_stats`) : chiffres globaux seulement (comptes, actifs 7 jours, séances, machines les plus scannées, défis).
+
 ## Espace coach, messages et annonces (lot 6)
 
 - Script `supabase/72_xsport_coach.sql`. Écrans adhérent : `/messages`, `/messages/:coach`, `/messages/annonces`, carte « Mon coach » sur l'accueil, réglage du partage dans le profil. Écrans coach : `/coach` (ses adhérents), `/coach/adherent/:id` (résumé, séances, programmes, nutrition), `/coach/adherent/:id/programme/:pid`, `/coach/messages`, `/coach/profil`. Portail admin : onglets **Coachs** et **Annonces**.

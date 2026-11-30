@@ -18,6 +18,7 @@ import { CarteEntrainement } from '../components/CarteEntrainement';
 import { CarteNutrition } from '../components/CarteNutrition';
 import { CarteMotivation } from '../components/Motivation';
 import { BoutonMessages, CarteMesCoachs } from '../components/Messagerie';
+import { CarteConseils } from '../components/Conseils';
 
 const TON_IMC: Record<CategorieImc, Ton> = { maigreur: 'attention', normal: 'ok', surpoids: 'attention', obesite: 'alerte' };
 
@@ -65,6 +66,7 @@ export default function Accueil() {
 
       <CarteSeanceEnCours />
       <CarteMesCoachs />
+      <CarteConseils />
       <CarteMotivation />
       <CarteEntrainement />
       <CarteNutrition />

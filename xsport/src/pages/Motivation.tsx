@@ -5,6 +5,7 @@ import { estErreurReseau } from '../lib/donnees';
 import { formatDate, formatNombre, lireNombre } from '../lib/utils';
 import { langueActuelle } from '../i18n';
 import { majObjectifsSemaine, useCatalogueBadges, useProgression } from '../motivation/donnees';
+import { CarteDefis } from '../components/Defis';
 import { defiDuMois, etatBadges, iconeBadge, niveauDe, objectifsSemaine, type Progression } from '../motivation/niveaux';
 import { Bouton, Carte, Champ, Ecran, Message } from '../components/ui';
 
@@ -91,6 +92,8 @@ export default function Motivation() {
         <div className="barre"><i style={{ width: `${defi.part * 100}%` }} /></div>
         <p className="texte-doux petit">{defi.reussi ? t('motivation.defi_reussi') : t('motivation.defi_progres', { fait: defi.fait, cible: defi.cible })}</p>
       </Carte>
+
+      <CarteDefis />
 
       <Carte titre={t('motivation.badges')} action={<span className="texte-doux petit">{obtenus} / {badges.length}</span>}>
         <div className="grille-badges">
