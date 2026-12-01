@@ -200,7 +200,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  tz     constant text := 'Africa/Casablanca';
+  tz     constant text := 'UTC';
   cardio constant text[] := ARRAY['tapis_course', 'marche_inclinee', 'velo', 'rameur', 'elliptique', 'stepper'];
   d      public.xs_defis;
 BEGIN
@@ -239,7 +239,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_auj date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+  v_auj date := (now() AT TIME ZONE 'UTC')::date;
 BEGIN
   IF NOT public.xs_compte_actif() THEN RAISE EXCEPTION 'Compte XSPORT inactif.'; END IF;
   PERFORM public.xs_defis_maj(auth.uid());
@@ -266,7 +266,7 @@ AS $$
 BEGIN
   IF NOT public.xs_compte_actif() OR public.xs_est_coach() THEN RAISE EXCEPTION 'Réservé aux adhérents.'; END IF;
   IF p_oui THEN
-    IF NOT EXISTS (SELECT 1 FROM public.xs_defis WHERE id = p_id AND fin >= (now() AT TIME ZONE 'Africa/Casablanca')::date) THEN
+    IF NOT EXISTS (SELECT 1 FROM public.xs_defis WHERE id = p_id AND fin >= (now() AT TIME ZONE 'UTC')::date) THEN
       RAISE EXCEPTION 'Défi terminé ou introuvable.';
     END IF;
     INSERT INTO public.xs_defis_participants (defi_id, user_id) VALUES (p_id, auth.uid()) ON CONFLICT DO NOTHING;
@@ -309,15 +309,15 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT (
-      10 * (SELECT count(*) FROM public.xs_seances WHERE user_id = p_user AND (p_depuis IS NULL OR (debut AT TIME ZONE 'Africa/Casablanca')::date >= p_depuis))
+      10 * (SELECT count(*) FROM public.xs_seances WHERE user_id = p_user AND (p_depuis IS NULL OR (debut AT TIME ZONE 'UTC')::date >= p_depuis))
     + 15 * (SELECT count(*) FROM public.xs_series WHERE user_id = p_user AND record AND (p_depuis IS NULL OR date >= p_depuis))
     +  5 * (SELECT count(*) FROM public.xs_activites WHERE user_id = p_user AND (p_depuis IS NULL OR date >= p_depuis))
     +  3 * (SELECT count(DISTINCT date) FROM public.xs_repas WHERE user_id = p_user AND (p_depuis IS NULL OR date >= p_depuis))
     +  2 * (SELECT count(*) FROM public.xs_pesees WHERE user_id = p_user AND (p_depuis IS NULL OR date >= p_depuis))
     + (SELECT coalesce(sum(c.points), 0) FROM public.xs_badges b JOIN public.xs_badges_catalogue c ON c.id = b.badge
-       WHERE b.user_id = p_user AND (p_depuis IS NULL OR (b.obtenu_le AT TIME ZONE 'Africa/Casablanca')::date >= p_depuis))
+       WHERE b.user_id = p_user AND (p_depuis IS NULL OR (b.obtenu_le AT TIME ZONE 'UTC')::date >= p_depuis))
     + (SELECT coalesce(sum(d.points), 0) FROM public.xs_defis_participants p JOIN public.xs_defis d ON d.id = p.defi_id
-       WHERE p.user_id = p_user AND p.reussi_le IS NOT NULL AND (p_depuis IS NULL OR (p.reussi_le AT TIME ZONE 'Africa/Casablanca')::date >= p_depuis))
+       WHERE p.user_id = p_user AND p.reussi_le IS NOT NULL AND (p_depuis IS NULL OR (p.reussi_le AT TIME ZONE 'UTC')::date >= p_depuis))
   )::int;
 $$;
 
@@ -407,7 +407,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  tz    constant text := 'Africa/Casablanca';
+  tz    constant text := 'UTC';
   v_auj date := (now() AT TIME ZONE tz)::date;
 BEGIN
   IF public.get_my_role() IS DISTINCT FROM 'super_admin' THEN RAISE EXCEPTION 'Réservé au super administrateur.'; END IF;

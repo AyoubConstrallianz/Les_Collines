@@ -61,8 +61,8 @@ SELECT av.porte,
   av.sn AS appareil,
   coalesce(av.protocole, 'VIDE') AS protocole_avant,
   'acc' AS protocole_maintenant,
-  to_char(av.derniere_connexion AT TIME ZONE 'Africa/Casablanca', 'DD/MM HH24:MI:SS') AS dernier_contact,
-  coalesce(to_char(av.derniere_bascule AT TIME ZONE 'Africa/Casablanca', 'DD/MM HH24:MI:SS'), 'JAMAIS') AS derniere_maj_horaires,
+  to_char(av.derniere_connexion AT TIME ZONE 'UTC', 'DD/MM HH24:MI:SS') AS dernier_contact,
+  coalesce(to_char(av.derniere_bascule AT TIME ZONE 'UTC', 'DD/MM HH24:MI:SS'), 'JAMAIS') AS derniere_maj_horaires,
   (SELECT count(*) FROM public.acces_journal j
     WHERE j.sn = av.sn AND j.requete LIKE '%getrequest%' AND j.le > now() - interval '1 hour') AS demandes_ordres_1h
 FROM avant av

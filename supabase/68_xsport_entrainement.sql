@@ -189,7 +189,7 @@ BEGIN
   IF v_prog IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.xs_programmes WHERE id = v_prog AND user_id = auth.uid()) THEN
     v_prog := NULL;
   END IF;
-  v_date := (v_debut AT TIME ZONE 'Africa/Casablanca')::date;
+  v_date := (v_debut AT TIME ZONE 'UTC')::date;
 
   INSERT INTO public.xs_seances (id, user_id, programme_id, jour, nom, debut, fin, duree_s, ressenti, note)
   VALUES (v_id, auth.uid(), v_prog,

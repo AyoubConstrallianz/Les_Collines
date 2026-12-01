@@ -114,7 +114,7 @@ const optionsAtt = (sn, st) => [
 
 // Heure ZKTeco (secondes depuis 2000, mois de 31 jours), heure du Maroc (UTC+1)
 function heureZk() {
-  const d = new Date(Date.now() + 3600 * 1000);
+  const d = new Date();   // heure du Maroc = GMT depuis le 20/09/2026
   return ((d.getUTCFullYear() - 2000) * 12 * 31 + d.getUTCMonth() * 31 + d.getUTCDate() - 1) * 86400
     + d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
 }
@@ -265,7 +265,7 @@ router.post('/querydata', (req, res) => {
 
 // Heure du serveur (acc)
 router.get('/rtdata', async (req, res) => {
-  if (String(req.query.type || '') === 'time') return texte(res, `DateTime=${heureZk()},ServerTZ=+0100`);
+  if (String(req.query.type || '') === 'time') return texte(res, `DateTime=${heureZk()},ServerTZ=+0000`);
   texte(res, 'OK');
 });
 

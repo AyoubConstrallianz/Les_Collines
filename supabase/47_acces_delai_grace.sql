@@ -22,8 +22,8 @@ AS $$
     AND EXISTS (
       SELECT 1 FROM public.paiements p
       WHERE p.client_id = c.id
-        AND p.date_paiement::date <= (now() AT TIME ZONE 'Africa/Casablanca')::date
-        AND public.acces_fin_couverture(p.date_paiement::date, p.type) + 5 >= (now() AT TIME ZONE 'Africa/Casablanca')::date)
+        AND p.date_paiement::date <= (now() AT TIME ZONE 'UTC')::date
+        AND public.acces_fin_couverture(p.date_paiement::date, p.type) + 5 >= (now() AT TIME ZONE 'UTC')::date)
     AND EXISTS (
       SELECT 1 FROM public.sports s
       WHERE (s.porte = p_porte OR s.porte = 0)

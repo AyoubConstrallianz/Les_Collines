@@ -22,7 +22,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_maint  TIMESTAMP := now() AT TIME ZONE 'Africa/Casablanca';
+  v_maint  TIMESTAMP := now() AT TIME ZONE 'UTC';
   v_heure  TIME;
   v_jour   TEXT;
   v_avant  INTERVAL;

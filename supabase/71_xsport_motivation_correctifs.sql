@@ -56,7 +56,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  tz      constant text := 'Africa/Casablanca';
+  tz      constant text := 'UTC';
   cardio  constant text[] := ARRAY['tapis_course', 'marche_inclinee', 'velo', 'rameur', 'elliptique', 'stepper'];
   a_pied  constant text[] := ARRAY['course', 'tapis_course', 'marche', 'tapis_marche', 'randonnee', 'marche_inclinee'];
   v_auj   date := (now() AT TIME ZONE tz)::date;
@@ -183,7 +183,7 @@ BEGIN
     'badges', coalesce((SELECT jsonb_agg(jsonb_build_object('id', badge, 'obtenu_le', obtenu_le, 'vu', vu) ORDER BY obtenu_le)
                         FROM public.xs_badges WHERE user_id = auth.uid()), '[]'::jsonb),
     'points', public.xs_points(auth.uid()),
-    'points_mois', public.xs_points(auth.uid(), date_trunc('month', now() AT TIME ZONE 'Africa/Casablanca')::date),
+    'points_mois', public.xs_points(auth.uid(), date_trunc('month', now() AT TIME ZONE 'UTC')::date),
     'classement', EXISTS (SELECT 1 FROM public.xs_classement_participants WHERE user_id = auth.uid()));
 END;
 $$;

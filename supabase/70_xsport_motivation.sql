@@ -171,7 +171,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  tz      constant text := 'Africa/Casablanca';
+  tz      constant text := 'UTC';
   cardio  constant text[] := ARRAY['tapis_course', 'marche_inclinee', 'velo', 'rameur', 'elliptique', 'stepper'];
   v_auj   date := (now() AT TIME ZONE tz)::date;
   v_lundi date := date_trunc('week', (now() AT TIME ZONE tz))::date;
@@ -266,13 +266,13 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT (
-      10 * (SELECT count(*) FROM public.xs_seances WHERE user_id = p_user AND (p_depuis IS NULL OR (debut AT TIME ZONE 'Africa/Casablanca')::date >= p_depuis))
+      10 * (SELECT count(*) FROM public.xs_seances WHERE user_id = p_user AND (p_depuis IS NULL OR (debut AT TIME ZONE 'UTC')::date >= p_depuis))
     + 15 * (SELECT count(*) FROM public.xs_series WHERE user_id = p_user AND record AND (p_depuis IS NULL OR date >= p_depuis))
     +  5 * (SELECT count(*) FROM public.xs_activites WHERE user_id = p_user AND (p_depuis IS NULL OR date >= p_depuis))
     +  3 * (SELECT count(DISTINCT date) FROM public.xs_repas WHERE user_id = p_user AND (p_depuis IS NULL OR date >= p_depuis))
     +  2 * (SELECT count(*) FROM public.xs_pesees WHERE user_id = p_user AND (p_depuis IS NULL OR date >= p_depuis))
     + (SELECT coalesce(sum(c.points), 0) FROM public.xs_badges b JOIN public.xs_badges_catalogue c ON c.id = b.badge
-       WHERE b.user_id = p_user AND (p_depuis IS NULL OR (b.obtenu_le AT TIME ZONE 'Africa/Casablanca')::date >= p_depuis))
+       WHERE b.user_id = p_user AND (p_depuis IS NULL OR (b.obtenu_le AT TIME ZONE 'UTC')::date >= p_depuis))
   )::int;
 $$;
 
@@ -305,7 +305,7 @@ BEGIN
     'badges', coalesce((SELECT jsonb_agg(jsonb_build_object('id', badge, 'obtenu_le', obtenu_le, 'vu', vu) ORDER BY obtenu_le)
                         FROM public.xs_badges WHERE user_id = auth.uid()), '[]'::jsonb),
     'points', public.xs_points(auth.uid()),
-    'points_mois', public.xs_points(auth.uid(), date_trunc('month', now() AT TIME ZONE 'Africa/Casablanca')::date),
+    'points_mois', public.xs_points(auth.uid(), date_trunc('month', now() AT TIME ZONE 'UTC')::date),
     'classement', EXISTS (SELECT 1 FROM public.xs_classement_participants WHERE user_id = auth.uid()));
 END;
 $$;
@@ -340,7 +340,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_depuis date := CASE WHEN p_periode = 'mois' THEN date_trunc('month', now() AT TIME ZONE 'Africa/Casablanca')::date END;
+  v_depuis date := CASE WHEN p_periode = 'mois' THEN date_trunc('month', now() AT TIME ZONE 'UTC')::date END;
 BEGIN
   IF NOT public.xs_compte_actif() THEN RAISE EXCEPTION 'Compte XSPORT inactif.'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.xs_classement_participants WHERE user_id = auth.uid()) THEN
@@ -352,7 +352,7 @@ BEGIN
              trim(cl.prenom) || ' ' || upper(left(trim(cl.nom), 1)) || '.' AS nom,
              public.xs_points(p.user_id, v_depuis) AS points,
              (SELECT count(*) FROM public.xs_seances s WHERE s.user_id = p.user_id
-               AND (v_depuis IS NULL OR (s.debut AT TIME ZONE 'Africa/Casablanca')::date >= v_depuis)) AS seances
+               AND (v_depuis IS NULL OR (s.debut AT TIME ZONE 'UTC')::date >= v_depuis)) AS seances
       FROM public.xs_classement_participants p
       JOIN public.xs_comptes c ON c.user_id = p.user_id AND c.statut = 'actif'
       JOIN public.clients cl ON cl.id = c.client_id),

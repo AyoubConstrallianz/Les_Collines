@@ -153,7 +153,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  tz    constant text := 'Africa/Casablanca';
+  tz    constant text := 'UTC';
   v_auj date := (now() AT TIME ZONE tz)::date;
   r     jsonb := '[]'::jsonb;
   x     record;

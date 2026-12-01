@@ -65,7 +65,7 @@ LANGUAGE sql STABLE
 AS $$
   SELECT p_date IS NOT NULL
      AND p_date >= DATE '2000-01-01'
-     AND p_date <= (now() AT TIME ZONE 'Africa/Casablanca')::date + 1;
+     AND p_date <= (now() AT TIME ZONE 'UTC')::date + 1;
 $$;
 
 -- ── Le profil suit les pesées : poids actuel = dernière pesée ; poids initial = première (s'il est vide) ──
@@ -207,7 +207,7 @@ SET search_path = public
 AS $$
 DECLARE
   v_dn     date := nullif(p->>'date_naissance', '')::date;
-  v_auj    date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+  v_auj    date := (now() AT TIME ZONE 'UTC')::date;
   v_poids  numeric := nullif(p->>'poids_actuel', '')::numeric;
   v_dernier numeric;
 BEGIN
@@ -250,7 +250,7 @@ $$;
 
 -- ── Reprise : le poids déjà saisi dans un profil devient la première pesée ──
 INSERT INTO public.xs_pesees (user_id, date, poids)
-SELECT x.user_id, (x.updated_at AT TIME ZONE 'Africa/Casablanca')::date, round(x.poids_actuel, 1)
+SELECT x.user_id, (x.updated_at AT TIME ZONE 'UTC')::date, round(x.poids_actuel, 1)
 FROM public.xs_profils x
 WHERE x.poids_actuel IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM public.xs_pesees p WHERE p.user_id = x.user_id)

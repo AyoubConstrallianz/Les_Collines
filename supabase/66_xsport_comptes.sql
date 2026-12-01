@@ -65,7 +65,7 @@ RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
-  WITH auj AS (SELECT (now() AT TIME ZONE 'Africa/Casablanca')::date AS d),
+  WITH auj AS (SELECT (now() AT TIME ZONE 'UTC')::date AS d),
   abos AS (
     SELECT p.date_paiement::date AS debut, p.type,
            public.acces_fin_couverture(p.date_paiement::date, p.type) AS fin
@@ -102,7 +102,7 @@ DECLARE
   v_p      public.xs_profils;
   v_abo    jsonb;
   v_fin    date;
-  v_auj    date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+  v_auj    date := (now() AT TIME ZONE 'UTC')::date;
   v_statut text;
   v_admin  boolean := coalesce(public.get_my_role() = 'super_admin', false);
 BEGIN
@@ -181,7 +181,7 @@ SET search_path = public
 AS $$
 DECLARE
   v_dn  date := nullif(p->>'date_naissance', '')::date;
-  v_auj date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+  v_auj date := (now() AT TIME ZONE 'UTC')::date;
 BEGIN
   IF NOT public.xs_compte_actif() THEN
     RAISE EXCEPTION 'Compte XSPORT inactif.';
@@ -237,7 +237,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_auj date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+  v_auj date := (now() AT TIME ZONE 'UTC')::date;
 BEGIN
   IF public.get_my_role() IS DISTINCT FROM 'super_admin' THEN
     RAISE EXCEPTION 'Réservé au super administrateur.';

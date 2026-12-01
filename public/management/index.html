@@ -3130,6 +3130,9 @@ const stockage = {
 
 const SUPABASE_URL = 'https://darwktarjsaameqianyi.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ltLpJObbU2HXbbZbwA4dgg_sGFg5BAc';
+// Heure légale du Maroc : GMT depuis le 20/09/2026 (décret 2.26.530). « Africa/Casablanca » des navigateurs
+// et de la base peut encore donner GMT+1 (données de fuseaux pas à jour) : on utilise donc UTC.
+const HEURE_MAROC = 'UTC';
 // ── Diagnostic à distance : erreurs et problèmes réseau affichés à l'écran (capture à envoyer) ──
 let _errAffichee = 0;
 function afficherErreurGlobale(msg, reseau) {
@@ -10700,7 +10703,7 @@ async function loadPaiements() {
     const d = x.created_at ? new Date(x.created_at) : null;
     let quand = '';   // date et heure au Maroc, quel que soit le fuseau de l'appareil
     if (d && !isNaN(d)) try {
-      const q = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Casablanca', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
+      const q = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: HEURE_MAROC, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
       quand = `${q.day}/${q.month}/${q.year} ${q.hour}:${q.minute}`;
     } catch (_) { quand = `${dateFr(isoLocal(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
     return `<div style="font-size:12px;font-weight:600">${echapper(qui)}</div>${quand ? `<div style="font-size:11px;color:var(--text3);white-space:nowrap">${quand}</div>` : ''}`;
@@ -12669,10 +12672,10 @@ let _plan = { rows: [], empMap: {}, vue: null, jour: null, fSport: '', fCoach: '
 const minutesDe = hhmm => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 const hhmm = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const jourLib = j => t('jour.' + j.toLowerCase());
-// Jour et heure au Maroc (Africa/Casablanca), quel que soit le fuseau horaire de l'appareil
+// Jour et heure au Maroc, quel que soit le fuseau horaire de l'appareil
 function maintenantMaroc() {
   try {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Casablanca', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: HEURE_MAROC, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(new Date()).map(x => [x.type, x.value]));
     return { jour: { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[p.weekday], minutes: (parseInt(p.hour, 10) % 24) * 60 + parseInt(p.minute, 10) };
   } catch (_) {

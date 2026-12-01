@@ -175,7 +175,7 @@ DECLARE
   v_p      public.xs_profils;
   v_abo    jsonb;
   v_fin    date;
-  v_auj    date := (now() AT TIME ZONE 'Africa/Casablanca')::date;
+  v_auj    date := (now() AT TIME ZONE 'UTC')::date;
   v_statut text;
   v_admin  boolean := coalesce(public.get_my_role() = 'super_admin', false);
 BEGIN
@@ -264,7 +264,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  tz constant text := 'Africa/Casablanca';
+  tz constant text := 'UTC';
   v_lundi date := date_trunc('week', now() AT TIME ZONE tz)::date;
 BEGIN
   IF NOT public.xs_est_coach() THEN RAISE EXCEPTION 'Réservé aux coachs.'; END IF;
@@ -313,7 +313,7 @@ BEGIN
     'badges', coalesce((SELECT jsonb_agg(jsonb_build_object('id', badge, 'obtenu_le', obtenu_le, 'vu', vu) ORDER BY obtenu_le)
                         FROM public.xs_badges WHERE user_id = p_user), '[]'::jsonb),
     'points', public.xs_points(p_user),
-    'points_mois', public.xs_points(p_user, date_trunc('month', now() AT TIME ZONE 'Africa/Casablanca')::date),
+    'points_mois', public.xs_points(p_user, date_trunc('month', now() AT TIME ZONE 'UTC')::date),
     'classement', EXISTS (SELECT 1 FROM public.xs_classement_participants WHERE user_id = p_user));
 END;
 $$;
