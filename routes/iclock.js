@@ -85,7 +85,7 @@ const optionsAcc = sn => [
   'ServerName=ADMS',
   'PushProtVer=3.1.2',
   'ErrorDelay=30',
-  'RequestDelay=15',
+  'RequestDelay=30',   // demande des ordres toutes les 30 s (moins de charge sur la base ; pris en compte au prochain redémarrage de l'appareil)
   'TransTimes=00:00;12:00',
   'TransInterval=1',
   'TransTables=User Transaction',

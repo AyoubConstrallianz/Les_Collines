@@ -3325,6 +3325,7 @@ async function initApp(authUser) {
   PERMS.validations = ME.role === 'super_admin' ? { lire:true, ecrire:true, supprimer:true } : { lire:false, ecrire:false, supprimer:false };
   clearInterval(window._vaTimer);
   if (ME.role === 'super_admin') { majCompteurValidations(); window._vaTimer = setInterval(majCompteurValidations, 60000); }
+  if (!window._vaVisible) { window._vaVisible = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && ME) majCompteurValidations(); }); }
 
   // UI
   document.getElementById('login-screen').style.display = 'none';
@@ -11847,7 +11848,13 @@ async function demarrerEcran() {
   try { const { data } = await sb.auth.getSession(); _ec.session = !!data?.session; } catch (_) { _ec.session = false; }
   ecranEtat();
   if (_ec.session) ecranDroits();
-  ecranPointages(); setInterval(ecranPointages, 2000);
+  // Passages : lus toutes les 3 s de 5h à 23h30 (heure du Maroc), toutes les 60 s la nuit (moins de charge sur la base)
+  const boucle = async () => {
+    try { await ecranPointages(); } catch (_) {}
+    const h = maintenantMaroc().minutes;
+    setTimeout(boucle, h >= 300 && h < 1410 ? 3000 : 60000);
+  };
+  boucle();
 }
 function ecranEtat() {
   document.getElementById('ec-etat').textContent = !_ec.session ? t('ec.non_connecte')
@@ -16253,6 +16260,7 @@ const vuConnexions = () => stockage.get('notif_connexions_vu') || new Date(Date.
 
 async function majCompteurValidations() {
   if (ME?.role !== 'super_admin') return;
+  if (document.hidden) return;   // onglet en arrière-plan : pas de lecture (mise à jour au retour sur l'onglet)
   const [rv, rl] = await Promise.all([
     sb.from('modifications').select('id', { count: 'exact', head: true }).eq('statut', 'En attente'),
     sb.from('audit_log').select('id,created_at,detail,user_id').eq('action', 'LOGIN')
