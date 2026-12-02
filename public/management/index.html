@@ -1129,7 +1129,7 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
         <!-- Recettes et dépenses de tous les mois -->
         <div class="card" style="margin-bottom:1.25rem">
           <div class="ct" data-i18n="fin.titre_mois">Recettes et dépenses par mois</div>
-          <p style="font-size:11px;color:var(--text3);margin-bottom:10px" data-i18n="fin.note">Recettes = tous les encaissements (tous modes) + boutique. Tous les mois, y compris les paiements d'avance datés des mois à venir. Cliquez sur un mois pour voir son détail. Caisse réelle = tous les encaissements (espèces, virements, chèques) + boutique − charges, salaires et versements / avances des associés (+ capital).</p>
+          <p style="font-size:11px;color:var(--text3);margin-bottom:10px" data-i18n="fin.note">Recettes = tous les encaissements (tous modes) + boutique, comptés au mois où ils ont été saisis (comme le Rapport journalier) : un mois payé d'avance compte le mois où l'argent est reçu. Cliquez sur un mois pour voir son détail. Caisse réelle = entrées − sorties du mois en cours (charges, salaires, versements / avances des associés).</p>
           <div style="overflow-x:auto"><table id="db-fin-table"></table></div>
           <div id="db-fin-detail"></div>
         </div>
@@ -3136,6 +3136,18 @@ const HEURE_MAROC = 'UTC';
 // Caisse réelle (caisse unique) = entrées − sorties du mois en cours seulement (choix des associés, 02/12/2026) :
 // elle repart de 0 chaque 1er du mois ; les mois précédents sont considérés comme réglés / partagés.
 const dansCaisse = m => !!m && m === thisMonth();
+// Mois où l'argent d'un paiement est entré dans la caisse = mois de sa saisie (comme le Rapport journalier) :
+// un mois payé d'avance fin novembre compte en novembre, un retard saisi le 1er décembre compte en décembre.
+// Si la saisie est à plus d'un mois de la date du paiement (anciens paiements importés), on garde la date du paiement.
+// created_at est en UTC = heure du Maroc (GMT).
+function moisEncaissement(x) {
+  const mp = String(x.date_paiement || '').slice(0, 7);
+  if (!x.created_at) return mp;
+  const ms = new Date(x.created_at).toISOString().slice(0, 7);
+  if (!mp) return ms;
+  const n = m => +m.slice(0, 4) * 12 + +m.slice(5, 7);
+  return Math.abs(n(ms) - n(mp)) > 1 ? mp : ms;
+}
 // ── Diagnostic à distance : erreurs et problèmes réseau affichés à l'écran (capture à envoyer) ──
 let _errAffichee = 0;
 function afficherErreurGlobale(msg, reseau) {
@@ -3835,7 +3847,7 @@ const I18N = {
     "db.sj_sorties": "Sorties",
     "db.sj_detail": "Cliquez pour le détail",
     "fin.titre_mois": "Recettes et dépenses par mois",
-    "fin.note": "Recettes = tous les encaissements (tous modes) + boutique. Tous les mois, y compris les paiements d'avance datés des mois à venir. Cliquez sur un mois pour voir son détail. Caisse réelle = tous les encaissements (espèces, virements, chèques) + boutique − charges, salaires et versements / avances des associés (+ capital).",
+    "fin.note": "Recettes = tous les encaissements (tous modes) + boutique, comptés au mois où ils ont été saisis (comme le Rapport journalier) : un mois payé d'avance compte le mois où l'argent est reçu. Cliquez sur un mois pour voir son détail. Caisse réelle = entrées − sorties du mois en cours (charges, salaires, versements / avances des associés).",
     "fin.periode": "Période",
     "fin.esp_mois": "Mouvement de caisse du mois (tous modes)",
     "fin.caisse_fin": "Caisse à la fin du mois",
@@ -5500,7 +5512,7 @@ const I18N = {
     "db.sj_sorties": "المصاريف",
     "db.sj_detail": "اضغط لرؤية التفاصيل",
     "fin.titre_mois": "الإيرادات والمصاريف حسب الشهر",
-    "fin.note": "الإيرادات = كل المداخيل (كل الطرق) + المتجر. كل الأشهر، بما فيها الأداءات المسبقة المؤرخة في الأشهر القادمة. انقر على شهر لرؤية تفاصيله. الصندوق الفعلي = كل المداخيل (نقداً، تحويلات، شيكات) + المتجر − التكاليف والأجور ودفعات / تسبيقات الشركاء (+ رأس المال).",
+    "fin.note": "الإيرادات = كل المداخيل (كل الطرق) + المتجر، محسوبة في الشهر الذي سُجّلت فيه (مثل التقرير اليومي): الشهر المدفوع مسبقاً يُحسب في شهر استلام المال. انقر على شهر لرؤية تفاصيله. الصندوق الفعلي = المداخيل − المصاريف للشهر الحالي (التكاليف والأجور ودفعات / تسبيقات الشركاء).",
     "fin.periode": "الفترة",
     "fin.esp_mois": "حركة الصندوق خلال الشهر (كل الطرق)",
     "fin.caisse_fin": "الصندوق في نهاية الشهر",
@@ -16043,7 +16055,7 @@ function serieCaisse(activite, soldes, capital, filtre, toutesDates) {
 //   des associés (club et boutique, tous modes) (+ capital apporté)
 async function afficherCaisseClub(actifs, capital, an) {
   const [rp, rc, rs, rb, rbv] = await Promise.all([
-    fetchAllRows(() => sb.from('paiements').select('montant,date_paiement').order('id')),
+    fetchAllRows(() => sb.from('paiements').select('montant,date_paiement,created_at').order('id')),
     fetchAllRows(() => sb.from('charges').select('montant,date_charge').order('id')),
     fetchAllRows(() => sb.from('salaires_paie').select('montant,mois').order('id')),
     fetchAllRows(() => sb.from('ventes').select('*').order('id')),
@@ -16053,7 +16065,7 @@ async function afficherCaisseClub(actifs, capital, an) {
   // Caisse = mouvements du mois en cours seulement (repart de 0 chaque mois ; capital et mois d'avant réglés / partagés)
   const soldes = {}, detail = { entrees: 0, boutique: 0, charges: 0, salaires: 0, autres_verses: 0 };
   const ajoute = (m, v, k) => { if (m && dansCaisse(m)) { soldes[m] = (soldes[m] || 0) + v; detail[k] += Math.abs(v) * (k === 'boutique' || k === 'entrees' ? Math.sign(v) || 1 : 1); } };
-  (rp.data || []).forEach(x => ajoute(String(x.date_paiement || '').slice(0, 7), parseFloat(x.montant) || 0, 'entrees'));
+  (rp.data || []).forEach(x => ajoute(moisEncaissement(x), parseFloat(x.montant) || 0, 'entrees'));
   // Boutique : montant payé à la vente (un retour est négatif) + règlements des restes au mois où ils sont reçus
   (rb.error ? [] : rb.data || []).forEach(x => ajoute(String(x.date_vente || '').slice(0, 7), payeVente(x), 'boutique'));
   (rbr.error ? [] : rbr.data || []).forEach(x => ajoute(String(x.date_reglement || '').slice(0, 7), parseFloat(x.montant) || 0, 'boutique'));
@@ -16608,7 +16620,7 @@ let _fin = null;
 
 async function loadFinances() {
   const [rp0, rc0, rs, rv, ra, rb] = await Promise.all([
-    fetchAllRows(() => sb.from('paiements').select('id,montant,date_paiement,type,mode,reste_de').order('id')),
+    fetchAllRows(() => sb.from('paiements').select('id,montant,date_paiement,created_at,type,mode,reste_de').order('id')),
     fetchAllRows(() => sb.from('charges').select('montant,date_charge,categorie,mode').order('id')),
     fetchAllRows(() => sb.from('salaires_paie').select('montant,mois,mode').order('id')),
     fetchAllRows(() => sb.from('versements_associes').select('montant,date_versement,mode,nature,activite,associe_id').order('id')),
@@ -16619,7 +16631,7 @@ async function loadFinances() {
   // Script 36 non exécuté (pas de mode sur les charges) : toutes les charges comptées en espèces
   const rc = rc0.error ? await fetchAllRows(() => sb.from('charges').select('montant,date_charge,categorie').order('id')) : rc0;
   // Script 39 non exécuté (pas de reste_de) : lecture sans le lien des restes payés
-  const rp = rp0.error ? await fetchAllRows(() => sb.from('paiements').select('id,montant,date_paiement,type,mode').order('id')) : rp0;
+  const rp = rp0.error ? await fetchAllRows(() => sb.from('paiements').select('id,montant,date_paiement,created_at,type,mode').order('id')) : rp0;
   const typeOrig = {}; (rp.data || []).forEach(x => { typeOrig[x.id] = x.type; });
   const esp = m => !m || !/^(virement|ch[eè]que)$/i.test(String(m).trim());   // même règle que la caisse de la page Associés
   const M = {};
@@ -16628,7 +16640,7 @@ async function loadFinances() {
   const T = { modes: {}, boutique: 0, depenses: 0, verse: 0, versements: 0, avances: 0, avParAssoc: {} };
   const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
   (rp.data || []).forEach(x => {
-    const m = String(x.date_paiement || '').slice(0, 7); if (!m) return;
+    const m = moisEncaissement(x); if (!m) return;
     const o = mois(m), v = parseFloat(x.montant) || 0;
     o.recettes += v;
     const ty = x.type === 'Complément' && typeOrig[x.reste_de] ? typeOrig[x.reste_de] : x.type;   // reste payé = type de la ligne d'origine
