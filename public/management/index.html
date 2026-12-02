@@ -2098,7 +2098,7 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
           </div>
           <div id="as-vs-sql"></div>
           <div class="sg" id="as-vs-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
-          <p style="font-size:11px;color:var(--text3);margin:-6px 0 10px" data-i18n="vs.note_club">Caisse unique = tous les encaissements, quel que soit le mode (espèces, virements, chèques), y compris la boutique et les paiements d'avance datés des mois à venir − charges, salaires et versements / avances des associés. Même montant que la « Caisse réelle » du tableau de bord.</p>
+          <p style="font-size:11px;color:var(--text3);margin:-6px 0 10px" data-i18n="vs.note_club">Caisse unique = entrées − sorties du mois en cours : tous les encaissements (espèces, virements, chèques) et la boutique − charges, salaires et versements / avances des associés du mois. Elle repart de 0 chaque 1er du mois. Même montant que la « Caisse réelle » du tableau de bord.</p>
           <div style="overflow-x:auto"><table id="as-vs-mois"></table></div>
           <div class="ct" style="margin:16px 0 8px;font-size:13px" data-i18n="vs.historique">Historique des versements</div>
           <table id="as-vs-hist"></table>
@@ -3133,6 +3133,9 @@ const SUPABASE_ANON_KEY = 'sb_publishable_ltLpJObbU2HXbbZbwA4dgg_sGFg5BAc';
 // Heure légale du Maroc : GMT depuis le 20/09/2026 (décret 2.26.530). « Africa/Casablanca » des navigateurs
 // et de la base peut encore donner GMT+1 (données de fuseaux pas à jour) : on utilise donc UTC.
 const HEURE_MAROC = 'UTC';
+// Caisse réelle (caisse unique) = entrées − sorties du mois en cours seulement (choix des associés, 02/12/2026) :
+// elle repart de 0 chaque 1er du mois ; les mois précédents sont considérés comme réglés / partagés.
+const dansCaisse = m => !!m && m === thisMonth();
 // ── Diagnostic à distance : erreurs et problèmes réseau affichés à l'écran (capture à envoyer) ──
 let _errAffichee = 0;
 function afficherErreurGlobale(msg, reseau) {
@@ -3823,6 +3826,7 @@ const I18N = {
     "fin.depenses_sub": "Charges + salaires",
     "fin.solde_tous": "Solde (tous modes)",
     "fin.solde_mois": "Solde du mois",
+    "fin.caisse_depuis": "Caisse réelle = entrées − sorties du mois en cours (%s) : elle repart de 0 chaque 1er du mois.",
     "fin.dont_boutique": "dont boutique",
     "fin.solde_sub": "Recettes − dépenses",
     "db.solde_jour": "Solde du jour",
@@ -3842,7 +3846,7 @@ const I18N = {
     "fin.avances_assoc": "Avances associés en cours",
     "db.sj_dont_avances": "dont avances associés",
     "db.sj_dont_retours": "dont avances remboursées",
-    "fin.caisse_sub": "Tous les encaissements (espèces, virements, chèques) et la boutique, moins les charges, les salaires et les versements / avances des associés. Paiements d'avance compris.",
+    "fin.caisse_sub": "Tous les encaissements (espèces, virements, chèques) et la boutique, moins les charges, les salaires et les versements / avances des associés, pour le mois en cours seulement (repart de 0 chaque 1er du mois).",
     "fin.voir_detail": "Voir le détail de ce mois",
     "fin.a_venir": "à venir",
     "fin.recettes": "Recettes",
@@ -4176,7 +4180,7 @@ const I18N = {
     "vs.titre": "Versements aux associés et caisse",
     "vs.nouveau": "+ Nouveau versement",
     "vs.historique": "Historique des versements",
-    "vs.note_club": "Caisse unique = tous les encaissements, quel que soit le mode (espèces, virements, chèques), y compris la boutique et les paiements d'avance datés des mois à venir − charges, salaires et versements / avances des associés. Même montant que la « Caisse réelle » du tableau de bord.",
+    "vs.note_club": "Caisse unique = entrées − sorties du mois en cours : tous les encaissements (espèces, virements, chèques) et la boutique − charges, salaires et versements / avances des associés du mois. Elle repart de 0 chaque 1er du mois. Même montant que la « Caisse réelle » du tableau de bord.",
     "vs.note_boutique": "Caisse de la boutique = ventes + alimentations par la salle − versements aux associés. Les achats de stock sont payés par la salle (factures fournisseurs). Mois de l'année choisie ci-dessus.",
     "vs.caisse_actuelle": "Caisse actuelle",
     "vs.verse_mois": "Versé ce mois",
@@ -5487,6 +5491,7 @@ const I18N = {
     "fin.depenses_sub": "التكاليف + الأجور",
     "fin.solde_tous": "الرصيد (كل طرق الأداء)",
     "fin.solde_mois": "رصيد الشهر",
+    "fin.caisse_depuis": "الصندوق الفعلي = المداخيل − المصاريف للشهر الحالي (%s): يبدأ من 0 في أول كل شهر.",
     "fin.dont_boutique": "منها المتجر",
     "fin.solde_sub": "الإيرادات − المصاريف",
     "db.solde_jour": "رصيد اليوم",
@@ -5506,7 +5511,7 @@ const I18N = {
     "fin.avances_assoc": "تسبيقات الشركاء الجارية",
     "db.sj_dont_avances": "منها تسبيقات الشركاء",
     "db.sj_dont_retours": "منها تسبيقات مستردة",
-    "fin.caisse_sub": "كل المداخيل (نقداً، تحويلات، شيكات) والمتجر، ناقص التكاليف والأجور ودفعات / تسبيقات الشركاء. بما فيها الأداءات المسبقة.",
+    "fin.caisse_sub": "كل المداخيل (نقداً، تحويلات، شيكات) والمتجر، ناقص التكاليف والأجور ودفعات / تسبيقات الشركاء، للشهر الحالي فقط (يبدأ من 0 في أول كل شهر).",
     "fin.voir_detail": "عرض تفاصيل هذا الشهر",
     "fin.a_venir": "قادم",
     "fin.recettes": "الإيرادات",
@@ -5813,7 +5818,7 @@ const I18N = {
     "vs.titre": "الدفعات للشركاء والصندوق",
     "vs.nouveau": "+ دفعة جديدة",
     "vs.historique": "سجل الدفعات",
-    "vs.note_club": "صندوق واحد = كل المداخيل بأي طريقة (نقداً، تحويلات، شيكات) بما فيها المتجر والأداءات المسبقة المؤرخة في الأشهر القادمة − المصاريف والرواتب ودفعات / تسبيقات الشركاء. نفس مبلغ « الصندوق الفعلي » في لوحة القيادة.",
+    "vs.note_club": "صندوق واحد = المداخيل − المصاريف للشهر الحالي: كل المداخيل (نقداً، تحويلات، شيكات) والمتجر − المصاريف والرواتب ودفعات / تسبيقات الشركاء خلال الشهر. يبدأ من 0 في أول كل شهر. نفس مبلغ « الصندوق الفعلي » في لوحة القيادة.",
     "vs.note_boutique": "صندوق المتجر = المبيعات + التمويل من القاعة − الدفعات للشركاء. مشتريات المخزون تُدفع من القاعة (فواتير الموردين). أشهر السنة المختارة أعلاه.",
     "vs.caisse_actuelle": "الصندوق الحالي",
     "vs.verse_mois": "المدفوع هذا الشهر",
@@ -16045,17 +16050,19 @@ async function afficherCaisseClub(actifs, capital, an) {
     fetchAllRows(() => sb.from('versements_associes').select('montant,date_versement,nature,activite').neq('activite', 'club').order('id'))
   ]);
   const rbr = await fetchAllRows(() => sb.from('ventes_reglements').select('montant,date_reglement').order('id')).catch(() => ({ data: [] }));
+  // Caisse = mouvements du mois en cours seulement (repart de 0 chaque mois ; capital et mois d'avant réglés / partagés)
   const soldes = {}, detail = { entrees: 0, boutique: 0, charges: 0, salaires: 0, autres_verses: 0 };
-  const ajoute = (m, v) => { if (m) soldes[m] = (soldes[m] || 0) + v; };
-  (rp.data || []).forEach(x => { const v = parseFloat(x.montant) || 0; detail.entrees += v; ajoute(String(x.date_paiement || '').slice(0, 7), v); });
+  const ajoute = (m, v, k) => { if (m && dansCaisse(m)) { soldes[m] = (soldes[m] || 0) + v; detail[k] += Math.abs(v) * (k === 'boutique' || k === 'entrees' ? Math.sign(v) || 1 : 1); } };
+  (rp.data || []).forEach(x => ajoute(String(x.date_paiement || '').slice(0, 7), parseFloat(x.montant) || 0, 'entrees'));
   // Boutique : montant payé à la vente (un retour est négatif) + règlements des restes au mois où ils sont reçus
-  (rb.error ? [] : rb.data || []).forEach(x => { const v = payeVente(x); detail.boutique += v; ajoute(String(x.date_vente || '').slice(0, 7), v); });
-  (rbr.error ? [] : rbr.data || []).forEach(x => { const v = parseFloat(x.montant) || 0; detail.boutique += v; ajoute(String(x.date_reglement || '').slice(0, 7), v); });
-  (rc.data || []).forEach(x => { const v = parseFloat(x.montant) || 0; detail.charges += v; ajoute(String(x.date_charge || '').slice(0, 7), -v); });
-  (rs.data || []).forEach(x => { const v = parseFloat(x.montant) || 0; detail.salaires += v; ajoute(x.mois, -v); });
+  (rb.error ? [] : rb.data || []).forEach(x => ajoute(String(x.date_vente || '').slice(0, 7), payeVente(x), 'boutique'));
+  (rbr.error ? [] : rbr.data || []).forEach(x => ajoute(String(x.date_reglement || '').slice(0, 7), parseFloat(x.montant) || 0, 'boutique'));
+  (rc.data || []).forEach(x => ajoute(String(x.date_charge || '').slice(0, 7), -(parseFloat(x.montant) || 0), 'charges'));
+  (rs.data || []).forEach(x => ajoute(x.mois, -(parseFloat(x.montant) || 0), 'salaires'));
   // Versements aux associés enregistrés côté boutique : sortent aussi de la caisse unique
-  (rbv.error ? [] : rbv.data || []).forEach(x => { const v = mV(x); detail.autres_verses += v; ajoute(String(x.date_versement || '').slice(0, 7), -v); });
-  renderVersementsCaisse('club', actifs, soldes, capital, an, t('vs.especes_mois'), { toutesDates: true, libCaisse: t('vs.caisse_reelle'), detail });
+  (rbv.error ? [] : rbv.data || []).forEach(x => ajoute(String(x.date_versement || '').slice(0, 7), -mV(x), 'autres_verses'));
+  renderVersementsCaisse('club', actifs, soldes, 0, an, t('vs.especes_mois'), { toutesDates: true, libCaisse: t('vs.caisse_reelle'), detail,
+    filtre: v => dansCaisse(String(v.date_versement || '').slice(0, 7)) });
   repartirCaisseClub(actifs);
 }
 
@@ -16627,29 +16634,29 @@ async function loadFinances() {
     const ty = x.type === 'Complément' && typeOrig[x.reste_de] ? typeOrig[x.reste_de] : x.type;   // reste payé = type de la ligne d'origine
     add(o.types, DUREE_ABONNEMENT[ty] ? 'abo' : ty === 'Inscription' ? 'inscr' : ty === 'Assurance' ? 'assur' : 'autre', v);
     add(o.modesR, x.mode || 'Espèces', v);
-    add(T.modes, x.mode || 'Espèces', v);
+    if (dansCaisse(m)) add(T.modes, x.mode || 'Espèces', v);
   });
   (rc.data || []).forEach(x => {
     const m = String(x.date_charge || '').slice(0, 7); if (!m) return;
     const o = mois(m), v = parseFloat(x.montant) || 0;
     o.depenses += v; add(o.cats, x.categorie || 'Autre', v); add(o.modesD, esp(x.mode) ? 'Espèces' : x.mode, v);
-    T.depenses += v;
+    if (dansCaisse(m)) T.depenses += v;
   });
   (rs.data || []).forEach(x => {
     if (!x.mois) return;
     const o = mois(x.mois), v = parseFloat(x.montant) || 0;
     o.depenses += v; add(o.cats, 'Salaires', v); add(o.modesD, esp(x.mode) ? 'Espèces' : x.mode, v);
-    T.depenses += v;
+    if (dansCaisse(x.mois)) T.depenses += v;
   });
   // Versements, bénéfices et avances des associés (club et boutique, tous modes) : sortent de la caisse
   (rv.error ? [] : rv.data || []).forEach(x => {
     const m = String(x.date_versement || '').slice(0, 7); if (!m) return;
-    const v = mV(x); mois(m).verse += v; T.verse += v;
+    const v = mV(x), enCaisse = dansCaisse(m); mois(m).verse += v; if (enCaisse) T.verse += v;
     // Avances (avance prise − avance remboursée) séparées des versements (bénéfice, capital)
     if (x.nature === 'Avance' || x.nature === 'Retour avance') {
-      mois(m).avance += v; T.avances += v;
-      if (x.associe_id) T.avParAssoc[x.associe_id] = (T.avParAssoc[x.associe_id] || 0) + v;
-    } else T.versements += v;
+      mois(m).avance += v; if (enCaisse) T.avances += v;
+      if (enCaisse && x.associe_id) T.avParAssoc[x.associe_id] = (T.avParAssoc[x.associe_id] || 0) + v;
+    } else if (enCaisse) T.versements += v;
   });
   T.assoc = ra.data || [];
   // Boutique : ventes (un retour est négatif)
@@ -16657,17 +16664,19 @@ async function loadFinances() {
   (rb.error ? [] : rb.data || []).forEach(x => {
     const m = String(x.date_vente || '').slice(0, 7); if (!m) return;
     const v = payeVente(x);
-    mois(m).boutique += v; T.boutique += v;
+    mois(m).boutique += v; if (dansCaisse(m)) T.boutique += v;
   });
   (rbr.error ? [] : rbr.data || []).forEach(x => {
     const m = String(x.date_reglement || '').slice(0, 7); if (!m) return;
-    const v = parseFloat(x.montant) || 0; mois(m).boutique += v; T.boutique += v;
+    const v = parseFloat(x.montant) || 0; mois(m).boutique += v; if (dansCaisse(m)) T.boutique += v;
   });
   const capital = (ra.data || []).filter(a => a.actif !== false).reduce((s, a) => s + (parseFloat(a.capital) || 0), 0);
-  // Caisse espèces à la fin de chaque mois (du plus ancien au plus récent, mois à venir compris)
-  let caisse = capital;
+  // Caisse réelle = mouvement du mois en cours (les autres mois : —)
+  let caisse = 0;
   // Mouvement du mois = encaissements (tous modes) + boutique − charges et salaires (tous modes) − versements associés
-  Object.keys(M).sort().forEach(m => { const o = M[m]; o.esp = o.recettes + o.boutique - o.depenses - o.verse; caisse += o.esp; o.caisseFin = Math.round(caisse * 100) / 100; });
+  Object.keys(M).sort().forEach(m => { const o = M[m]; o.esp = o.recettes + o.boutique - o.depenses - o.verse;
+    if (!dansCaisse(m)) { o.caisseFin = null; return; }
+    caisse += o.esp; o.caisseFin = Math.round(caisse * 100) / 100; });
   _fin = { M, capital, T, caisse: Math.round(caisse * 100) / 100 };
 
   remplirMoisDashboard();
@@ -16705,6 +16714,7 @@ function renderFinances() {
   if (!_fin) return;
   const { M } = _fin, sel = document.getElementById('db-mois').value, moisCourant = thisMonth();
   const cl = v => v < 0 ? 'color:var(--red)' : v > 0 ? 'color:var(--green)' : 'color:var(--text3)';
+  const cfin = o => o.caisseFin == null ? '—' : fmt(o.caisseFin);   // mois avant le départ de la caisse : —
   const liste = Object.keys(M).sort().reverse();
   const somme = k => (sel ? [sel] : liste).reduce((s, m) => s + (M[m]?.[k] || 0), 0);
   // Recettes = toutes les recettes (abonnements, inscriptions… tous modes + boutique)
@@ -16724,7 +16734,7 @@ function renderFinances() {
   if (sel) {
     const o = M[sel] || { esp: 0, caisseFin: 0 };
     ca.textContent = fmt(o.esp); ca.style.cssText = cl(o.esp);
-    sub.innerHTML = `${t('fin.esp_mois')}<br>${t('fin.caisse_fin')} : <strong style="${cl(o.caisseFin)}">${fmt(o.caisseFin)}</strong>`;
+    sub.innerHTML = `${t('fin.esp_mois')}<br>${t('fin.caisse_fin')} : <strong style="${cl(o.caisseFin)}">${cfin(o)}</strong>`;
   } else {
     ca.textContent = fmt(_fin.caisse); ca.style.cssText = cl(_fin.caisse);
     const T = _fin.T || { modes: {}, boutique: 0, depenses: 0, verse: 0 };
@@ -16732,7 +16742,7 @@ function renderFinances() {
     const l = (lib, v, signe = '+') => v ? `<div style="display:flex;justify-content:space-between;gap:8px"><span>${signe} ${echapper(lib)}</span><b style="white-space:nowrap">${fmt(Math.abs(v))}</b></div>` : '';
     sub.innerHTML = `<div style="margin-top:4px;line-height:1.6">`
       + Object.entries(T.modes).sort((a, b) => b[1] - a[1]).map(([k, v]) => l(MODES[k] || k, v)).join('')
-      + l(t('rj.boutique'), T.boutique) + l(t('fin.capital_court'), _fin.capital)
+      + l(t('rj.boutique'), T.boutique)
       + l(t('fin.depenses_col'), T.depenses, '−') + l(t('fin.versements_assoc'), T.versements, '−')
       + l(t('fin.avances_assoc'), T.avances, T.avances < 0 ? '+' : '−')
       + Object.entries(T.avParAssoc || {}).filter(([, v]) => Math.abs(v) >= 0.01).map(([id, v]) => {
@@ -16745,12 +16755,12 @@ function renderFinances() {
   const tot = { recettes: 0, depenses: 0, esp: 0 };
   const lignes = liste.map(m => {
     const o = M[m], r = o.recettes + (o.boutique || 0), s = r - o.depenses;
-    tot.recettes += r; tot.depenses += o.depenses; tot.esp += o.esp;
+    tot.recettes += r; tot.depenses += o.depenses; if (dansCaisse(m)) tot.esp += o.esp;
     const actif = m === sel ? 'background:var(--bg3);outline:2px solid var(--accent, var(--blue));outline-offset:-2px;' : '';
     return `<tr style="cursor:pointer;${actif}" onclick="choisirMoisFinances('${m}')" title="${t('fin.voir_detail')}">
       <td><strong>${nomMoisFin(m)}</strong>${m > moisCourant ? ` <span class="badge b-i" style="font-size:10px">${t('fin.a_venir')}</span>` : ''}</td>
       <td style="color:var(--green);font-weight:600">${fmt(r)}</td><td style="color:var(--red);font-weight:600">${fmt(o.depenses)}</td>
-      <td style="font-weight:700;${cl(s)}">${fmt(s)}</td>${voirCaisse ? `<td style="${cl(o.esp)}">${fmt(o.esp)}</td><td style="font-weight:700;${cl(o.caisseFin)}">${fmt(o.caisseFin)}</td>` : ''}</tr>`;
+      <td style="font-weight:700;${cl(s)}">${fmt(s)}</td>${voirCaisse ? `<td style="${cl(o.esp)}">${fmt(o.esp)}</td><td style="font-weight:700;${cl(o.caisseFin)}">${cfin(o)}</td>` : ''}</tr>`;
   }).join('');
   const sTot = tot.recettes - tot.depenses;
   document.getElementById('db-fin-table').innerHTML = liste.length ? `<thead><tr><th>${t('as.mois')}</th><th>${t('fin.recettes')}</th><th>${t('fin.depenses_col')}</th>
@@ -16760,8 +16770,8 @@ function renderFinances() {
       <td style="font-weight:800;${cl(sTot)}">${fmt(sTot)}</td>${voirCaisse ? `<td style="font-weight:800;${cl(tot.esp)}">${fmt(tot.esp)}</td>
       <td style="font-weight:800;${cl(_fin.caisse)}">${fmt(_fin.caisse)}</td>` : ''}</tr></tbody>`
     : `<tbody><tr class="empty-row"><td>${t('msg.no_data')}</td></tr></tbody>`;
-  if (voirCaisse && _fin.capital) document.getElementById('db-fin-table').insertAdjacentHTML('beforeend',
-    `<caption style="caption-side:bottom;text-align:start;font-size:11px;color:var(--text3);padding-top:6px">${t('fin.capital')} : ${fmt(_fin.capital)}</caption>`);
+  if (voirCaisse && liste.length) document.getElementById('db-fin-table').insertAdjacentHTML('beforeend',
+    `<caption style="caption-side:bottom;text-align:start;font-size:11px;color:var(--text3);padding-top:6px">${t('fin.caisse_depuis').replace('%s', nomMoisFin(thisMonth()))}</caption>`);
 
   // Détail du mois choisi
   const det = document.getElementById('db-fin-detail');
@@ -16787,7 +16797,7 @@ function renderFinances() {
     ${!voirCaisse ? '' : `<div style="margin-top:10px;font-size:12px;color:var(--text2)">${t('fin.esp_detail')} <strong style="color:var(--green-text)">${fmt(o.recettes)}</strong>
       + ${t('rj.boutique')} <strong style="color:var(--green-text)">${fmt(o.boutique)}</strong>
       − ${t('fin.esp_sorties')} <strong>${fmt(o.depenses)}</strong> − ${t('fin.versements_assoc')} <strong>${fmt(o.verse - (o.avance || 0))}</strong> − ${t('fin.avances_assoc')} <strong>${fmt(o.avance || 0)}</strong>
-      = <strong style="${cl(o.esp)}">${fmt(o.esp)}</strong> · ${t('fin.caisse_fin')} : <strong style="${cl(o.caisseFin)}">${fmt(o.caisseFin)}</strong></div>`}
+      = <strong style="${cl(o.esp)}">${fmt(o.esp)}</strong> · ${t('fin.caisse_fin')} : <strong style="${cl(o.caisseFin)}">${cfin(o)}</strong></div>`}
   </div>`;
 }
 
