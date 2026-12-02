@@ -1129,7 +1129,7 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
         <!-- Recettes et dépenses de tous les mois -->
         <div class="card" style="margin-bottom:1.25rem">
           <div class="ct" data-i18n="fin.titre_mois">Recettes et dépenses par mois</div>
-          <p style="font-size:11px;color:var(--text3);margin-bottom:10px" data-i18n="fin.note">Tous les mois, y compris les paiements d'avance datés des mois à venir. Cliquez sur un mois pour voir son détail. Caisse réelle = espèces encaissées − charges, salaires et versements aux associés payés en espèces (+ capital), comme sur la page Associés.</p>
+          <p style="font-size:11px;color:var(--text3);margin-bottom:10px" data-i18n="fin.note">Recettes = tous les encaissements (tous modes) + boutique. Tous les mois, y compris les paiements d'avance datés des mois à venir. Cliquez sur un mois pour voir son détail. Caisse réelle = tous les encaissements (espèces, virements, chèques) + boutique − charges, salaires et versements / avances des associés (+ capital).</p>
           <div style="overflow-x:auto"><table id="db-fin-table"></table></div>
           <div id="db-fin-detail"></div>
         </div>
@@ -3822,6 +3822,8 @@ const I18N = {
     "fin.depenses": "Total dépenses",
     "fin.depenses_sub": "Charges + salaires",
     "fin.solde_tous": "Solde (tous modes)",
+    "fin.solde_mois": "Solde du mois",
+    "fin.dont_boutique": "dont boutique",
     "fin.solde_sub": "Recettes − dépenses",
     "db.solde_jour": "Solde du jour",
     "db.solde_jour_aide": "Voir le rapport journalier",
@@ -3829,7 +3831,7 @@ const I18N = {
     "db.sj_sorties": "Sorties",
     "db.sj_detail": "Cliquez pour le détail",
     "fin.titre_mois": "Recettes et dépenses par mois",
-    "fin.note": "Tous les mois, y compris les paiements d'avance datés des mois à venir. Cliquez sur un mois pour voir son détail. Caisse réelle = tous les encaissements (espèces, virements, chèques) + boutique − charges, salaires et versements / avances des associés (+ capital).",
+    "fin.note": "Recettes = tous les encaissements (tous modes) + boutique. Tous les mois, y compris les paiements d'avance datés des mois à venir. Cliquez sur un mois pour voir son détail. Caisse réelle = tous les encaissements (espèces, virements, chèques) + boutique − charges, salaires et versements / avances des associés (+ capital).",
     "fin.periode": "Période",
     "fin.esp_mois": "Mouvement de caisse du mois (tous modes)",
     "fin.caisse_fin": "Caisse à la fin du mois",
@@ -5484,6 +5486,8 @@ const I18N = {
     "fin.depenses": "إجمالي المصاريف",
     "fin.depenses_sub": "التكاليف + الأجور",
     "fin.solde_tous": "الرصيد (كل طرق الأداء)",
+    "fin.solde_mois": "رصيد الشهر",
+    "fin.dont_boutique": "منها المتجر",
     "fin.solde_sub": "الإيرادات − المصاريف",
     "db.solde_jour": "رصيد اليوم",
     "db.solde_jour_aide": "عرض التقرير اليومي",
@@ -5491,7 +5495,7 @@ const I18N = {
     "db.sj_sorties": "المصاريف",
     "db.sj_detail": "اضغط لرؤية التفاصيل",
     "fin.titre_mois": "الإيرادات والمصاريف حسب الشهر",
-    "fin.note": "كل الأشهر، بما فيها الأداءات المسبقة المؤرخة في الأشهر القادمة. انقر على شهر لرؤية تفاصيله. الصندوق الفعلي = كل المداخيل (نقداً، تحويلات، شيكات) + المتجر − التكاليف والأجور ودفعات / تسبيقات الشركاء (+ رأس المال).",
+    "fin.note": "الإيرادات = كل المداخيل (كل الطرق) + المتجر. كل الأشهر، بما فيها الأداءات المسبقة المؤرخة في الأشهر القادمة. انقر على شهر لرؤية تفاصيله. الصندوق الفعلي = كل المداخيل (نقداً، تحويلات، شيكات) + المتجر − التكاليف والأجور ودفعات / تسبيقات الشركاء (+ رأس المال).",
     "fin.periode": "الفترة",
     "fin.esp_mois": "حركة الصندوق خلال الشهر (كل الطرق)",
     "fin.caisse_fin": "الصندوق في نهاية الشهر",
@@ -16672,7 +16676,10 @@ async function loadFinances() {
 
 // Liste du filtre : tous les mois ayant des recettes ou des dépenses, et le mois en cours
 function remplirMoisDashboard() {
-  const sel = document.getElementById('db-mois'), cur = sel.value;
+  const sel = document.getElementById('db-mois');
+  // À l'ouverture, le tableau de bord affiche le mois en cours (« Tous les mois » reste au choix)
+  let cur = sel.value;
+  if (!window._dbMoisInit) { window._dbMoisInit = true; if (!cur) cur = thisMonth(); }
   const liste = [...new Set([...Object.keys(_fin?.M || {}), thisMonth(), ...(cur ? [cur] : [])])].sort().reverse();
   sel.innerHTML = `<option value="">${t('fin.tous_mois')}</option>` + liste.map(m => `<option value="${m}">${nomMoisFin(m)}</option>`).join('');
   sel.value = cur;
@@ -16700,11 +16707,16 @@ function renderFinances() {
   const cl = v => v < 0 ? 'color:var(--red)' : v > 0 ? 'color:var(--green)' : 'color:var(--text3)';
   const liste = Object.keys(M).sort().reverse();
   const somme = k => (sel ? [sel] : liste).reduce((s, m) => s + (M[m]?.[k] || 0), 0);
-  const rec = somme('recettes'), dep = somme('depenses'), solde = rec - dep;
-  document.querySelectorAll('.db-fin-per').forEach(x => { x.textContent = sel ? nomMoisFin(sel) : t('fin.tous_mois'); });
+  // Recettes = toutes les recettes (abonnements, inscriptions… tous modes + boutique)
+  const recB = somme('boutique'), rec = somme('recettes') + recB, dep = somme('depenses'), solde = rec - dep;
+  const per = sel ? nomMoisFin(sel) : t('fin.tous_mois');
+  document.querySelectorAll('.db-fin-per').forEach(x => {
+    x.innerHTML = echapper(per) + (recB ? `<br>${t('fin.dont_boutique')} ${fmt(recB)}` : '');
+  });
   document.getElementById('db-rm').textContent = fmt(rec);
   document.getElementById('db-cm').textContent = fmt(dep);
   const bn = document.getElementById('db-sol'); bn.textContent = fmt(solde); bn.style.cssText = cl(solde);
+  const lbSol = bn.closest('.sc')?.querySelector('.sc-label'); if (lbSol) lbSol.textContent = t(sel ? 'fin.solde_mois' : 'fin.solde_tous');
   // Caisse réelle : réservée aux comptes qui voient les associés (versements et capital entrent dans le calcul)
   const voirCaisse = !!PERMS.associes?.lire;
   const ca = document.getElementById('db-caisse'), sub = document.getElementById('db-caisse-sub');
@@ -16732,12 +16744,12 @@ function renderFinances() {
   // Tableau : un mois par ligne (les plus récents en haut), cliquable
   const tot = { recettes: 0, depenses: 0, esp: 0 };
   const lignes = liste.map(m => {
-    const o = M[m], s = o.recettes - o.depenses;
-    tot.recettes += o.recettes; tot.depenses += o.depenses; tot.esp += o.esp;
+    const o = M[m], r = o.recettes + (o.boutique || 0), s = r - o.depenses;
+    tot.recettes += r; tot.depenses += o.depenses; tot.esp += o.esp;
     const actif = m === sel ? 'background:var(--bg3);outline:2px solid var(--accent, var(--blue));outline-offset:-2px;' : '';
     return `<tr style="cursor:pointer;${actif}" onclick="choisirMoisFinances('${m}')" title="${t('fin.voir_detail')}">
       <td><strong>${nomMoisFin(m)}</strong>${m > moisCourant ? ` <span class="badge b-i" style="font-size:10px">${t('fin.a_venir')}</span>` : ''}</td>
-      <td style="color:var(--green);font-weight:600">${fmt(o.recettes)}</td><td style="color:var(--red);font-weight:600">${fmt(o.depenses)}</td>
+      <td style="color:var(--green);font-weight:600">${fmt(r)}</td><td style="color:var(--red);font-weight:600">${fmt(o.depenses)}</td>
       <td style="font-weight:700;${cl(s)}">${fmt(s)}</td>${voirCaisse ? `<td style="${cl(o.esp)}">${fmt(o.esp)}</td><td style="font-weight:700;${cl(o.caisseFin)}">${fmt(o.caisseFin)}</td>` : ''}</tr>`;
   }).join('');
   const sTot = tot.recettes - tot.depenses;
@@ -16755,7 +16767,8 @@ function renderFinances() {
   const det = document.getElementById('db-fin-detail');
   if (!sel || !M[sel]) { det.innerHTML = ''; return; }
   const o = M[sel];
-  const TYPES = { abo: t('fin.t_abo'), inscr: t('fin.t_inscr'), assur: t('fin.t_assur'), autre: t('fin.t_autre') };
+  const TYPES = { abo: t('fin.t_abo'), inscr: t('fin.t_inscr'), assur: t('fin.t_assur'), autre: t('fin.t_autre'), boutique: t('rj.boutique') };
+  const typesR = { ...o.types, boutique: o.boutique || 0 }, recM = o.recettes + (o.boutique || 0);
   const MODES = { 'Espèces': t('paie.m_especes'), 'Virement': t('paie.m_virement'), 'Chèque': t('paie.m_cheque') };
   const bloc = (titre, obj, lib, couleur) => {
     const e = Object.entries(obj).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
@@ -16766,8 +16779,8 @@ function renderFinances() {
   det.innerHTML = `<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
     <div class="ct" style="margin-bottom:4px">${t('fin.detail')} — ${nomMoisFin(sel)}</div>
     <div class="g2" style="margin-bottom:0">
-      <div><div style="display:flex;justify-content:space-between;font-weight:800"><span>${t('fin.recettes')}</span><span style="color:var(--green)">${fmt(o.recettes)}</span></div>
-        ${bloc(t('fin.par_type'), o.types, TYPES, 'var(--green)')}${bloc(t('fin.par_mode'), o.modesR, MODES, 'var(--green)')}</div>
+      <div><div style="display:flex;justify-content:space-between;font-weight:800"><span>${t('fin.recettes')}</span><span style="color:var(--green)">${fmt(recM)}</span></div>
+        ${bloc(t('fin.par_type'), typesR, TYPES, 'var(--green)')}${bloc(t('fin.par_mode'), o.modesR, MODES, 'var(--green)')}</div>
       <div><div style="display:flex;justify-content:space-between;font-weight:800"><span>${t('fin.depenses_col')}</span><span style="color:var(--red)">${fmt(o.depenses)}</span></div>
         ${bloc(t('fin.par_cat'), o.cats, {}, 'var(--red)')}${bloc(t('fin.par_mode'), o.modesD, MODES, 'var(--red)')}</div>
     </div>
