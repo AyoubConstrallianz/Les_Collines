@@ -1,9 +1,12 @@
 const express = require('express');
 const router  = express.Router();
-const { getSite, lireLogo } = require('../lib/site-config');
+const { getSite, lireLogo, getPlanning, getGalerie } = require('../lib/site-config');
 
 router.get('/', async (req, res, next) => {
-  try { res.render('index', { site: await getSite() }); } catch (e) { next(e); }
+  try {
+    const [site, planning] = await Promise.all([getSite(), getPlanning()]);
+    res.render('index', { site, planning, galerie: getGalerie() });
+  } catch (e) { next(e); }
 });
 
 // Logo envoyé depuis /admin (rangé dans Supabase)

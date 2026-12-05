@@ -1,0 +1,7 @@
+Photos PROVISOIRES (libres de droits, licence Unsplash) — à remplacer par les vraies photos de la salle Les Collines.
+hero-boxe.webp / hero-boxe-mobile.webp : Lisa Marie Theck — https://unsplash.com/photos/4zaaZR_vjnc
+pole-fitness.webp : Victor Freitas — https://unsplash.com/photos/vqDAUejnwKw
+pole-arts-martiaux.webp : Boris Izmaylov — https://unsplash.com/photos/pMhvvnCGv5E
+pole-bien-etre.webp : Vitaly Gariev — https://unsplash.com/photos/FJ3_Pmtkn6M
+salle-entrainement.webp : Anastase Maragos — https://unsplash.com/photos/xhzVwtoUano
+Pour remplacer : garder le même nom de fichier (format .webp), ou envoyer les photos à Claude.

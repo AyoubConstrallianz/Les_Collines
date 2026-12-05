@@ -1,17 +1,40 @@
-<footer role="contentinfo">
-  <div class="footer-inner">
-    <div class="footer-logo">
-      <div class="footer-assoc">Association Sportive</div>
-      <div class="footer-brand">Les Collines</div>
-      <div class="footer-sub">Salle de Sport &amp; Arts Martiaux &middot; Sidi Maarouf, Casablanca</div>
+<%
+  const _tel = typeof telLien === 'function' ? telLien : (p => String(p || '').replace(/[^\d+]/g, ''));
+  const _logo = typeof logoSrc !== 'undefined' ? logoSrc : '/images/logo-web.png';
+%>
+<footer class="site-footer" role="contentinfo">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <img src="<%= _logo %>" alt="Logo <%= site.name %>" class="footer-logo" loading="lazy" width="300" height="59" />
+      <p>Salle de sport à Casablanca — <%= [...(site.sports.martial || []), ...(site.sports.fitness || [])].slice(0, 9).join(', ') %> à Sidi Maarouf. Coaching personnalisé et suivi nutritionnel. Accessible depuis Californie, Aïn Chock, Lissasfa, Dar Bouazza.</p>
     </div>
-    <div class="footer-seo" style="max-width:400px;">
-      <p style="font-size:.75rem;color:#555;line-height:1.6;">Salle de sport a Casablanca &mdash; MMA, Boxe, Karate, Taekwondo, Kick-Boxing, Musculation, Cardio, Spinning, Cross Training a Sidi Maarouf. Coaching personnalise et suivi nutritionnel. Accessible depuis Californie, Ain Chock, Lissasfa, Dar Bouazza.</p>
+    <nav class="footer-col" aria-label="Liens du site">
+      <h2>Le site</h2>
+      <a href="#accueil">Accueil</a>
+      <a href="#sports">Nos disciplines</a>
+      <% if (typeof nbSeances !== 'undefined' && nbSeances) { %><a href="#planning">Planning</a><% } %>
+      <% if (typeof aGalerie !== 'undefined' && aGalerie) { %><a href="#galerie">Galerie</a><% } %>
+      <a href="#pourquoi">Le club</a>
+      <a href="#faq">FAQ</a>
+      <a href="/membre/login">Espace adhérents</a>
+    </nav>
+    <div class="footer-col">
+      <h2>Contact</h2>
+      <% site.phones.forEach(p => { %><a href="tel:<%= _tel(p) %>"><%= p %></a><% }) %>
+      <a href="mailto:<%= site.email %>"><%= site.email %></a>
+      <span><%= site.address %></span>
     </div>
-    <div class="footer-copy">
-      <p>&copy; <%= new Date().getFullYear() %> <span><%= site.name %></span></p>
-      <p>Tous droits reserves &middot; Casablanca, Maroc</p>
+    <div class="footer-col">
+      <h2>Suivez-nous</h2>
+      <% if (site.social.instagram) { %><a href="https://instagram.com/<%= site.social.instagram %>" target="_blank" rel="noopener noreferrer">Instagram</a><% } %>
+      <% if (site.social.tiktok) { %><a href="https://tiktok.com/<%= site.social.tiktok.startsWith('@') ? site.social.tiktok : '@' + site.social.tiktok %>" target="_blank" rel="noopener noreferrer">TikTok</a><% } %>
+      <% if (site.social.snapchat) { %><a href="https://snapchat.com/add/<%= site.social.snapchat %>" target="_blank" rel="noopener noreferrer">Snapchat</a><% } %>
+      <% if (typeof whatsapp !== 'undefined') { %><a href="<%= whatsapp %>" target="_blank" rel="noopener noreferrer">WhatsApp</a><% } %>
     </div>
+  </div>
+  <div class="container footer-bottom">
+    <p>&copy; <%= new Date().getFullYear() %> <%= site.name %> · Tous droits réservés · Casablanca, Maroc</p>
+    <a href="#accueil" class="footer-top">Haut de page ↑</a>
   </div>
 </footer>
 
@@ -19,6 +42,6 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
 </button>
 
-<script src="/js/main.js"></script>
+<script src="/js/main.js?v=2" defer></script>
 </body>
 </html>

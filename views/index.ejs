@@ -1,145 +1,196 @@
 <%- include('partials/head') %>
+<%
+  // ── Données de la page (tout vient de /admin, de l'application de gestion ou des fichiers du site) ──
+  const telLien = p => String(p || '').replace(/[^\d+]/g, '');
+  const tel1 = telLien(site.phones[0]);
+  const whatsapp = (() => {
+    let d = String(site.phones[0] || '').replace(/\D/g, '');
+    if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '212' + d.slice(1);
+    return 'https://wa.me/' + d;
+  })();
+  const logoSrc = site.logo && site.logo !== '/images/logo.png' ? site.logo : '/images/logo-web.png';
+  const sports = { martial: site.sports.martial || [], fitness: site.sports.fitness || [], wellbeing: site.sports.wellbeing || [] };
+  const tousSports = [...sports.martial, ...sports.fitness, ...sports.wellbeing];
+  const poles = [
+    { key: 'martial',   titre: 'Arts martiaux',         img: '/images/photos/pole-arts-martiaux.webp', texte: 'Technique, discipline et confiance en soi, avec des cours encadrés par nos coachs.' },
+    { key: 'fitness',   titre: 'Fitness & performance', img: '/images/photos/pole-fitness.webp',       texte: 'Musculation, cardio et préparation physique pour progresser à votre rythme.' },
+    { key: 'wellbeing', titre: 'Bien-être',             img: '/images/photos/pole-bien-etre.webp',     texte: 'Étirements, mobilité et récupération pour un corps plus libre.' }
+  ];
+  const nomPole = { martial: 'Arts martiaux', fitness: 'Fitness & performance', wellbeing: 'Bien-être' };
+  const sportImages = {
+    'MMA': 'mma', 'Aïkido': 'aikido', 'Aikido': 'aikido', 'Karaté': 'karate', 'Karate': 'karate', 'Taekwondo': 'taekwondo',
+    'Boxe': 'boxe', 'Kick-Boxing': 'kick-boxing', 'Kick Boxing': 'kick-boxing', 'Aerobic': 'aerobic', 'Aérobic': 'aerobic',
+    'Kendo': 'kendo', 'Musculation': 'musculation', 'Cardio': 'cardio', 'Spinning': 'spinning', 'Cross Training': 'cross-training',
+    'Préparation Physique': 'preparation-physique', 'Preparation Physique': 'preparation-physique', 'Stretching': 'stretching',
+    'Mobilité': 'mobilite', 'Mobilite': 'mobilite', 'Relaxation': 'relaxation'
+  };
+  const nbSeances = (planning || []).reduce((s, j) => s + j.seances.length, 0);
+  const joursPlanning = (planning || []).filter(j => j.seances.length);
+  const aGalerie = (galerie || []).length > 0;
+  const icone = {
+    tel: '<path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.8 19.79 19.79 0 01.1 2.18 2 2 0 012.1 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>',
+    mail: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
+    fleche: '<path d="M5 12h14M12 5l7 7-7 7"/>'
+  };
+  const waPath = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z';
+%>
 
-<!-- ── NAVBAR ── -->
-<nav class="navbar" id="navbar" role="navigation" aria-label="Navigation principale">
-  <a href="#accueil" class="nav-logo" aria-label="<%= site.name %> — Accueil">
-    <% if (site.logo) { %>
-      <img src="<%= site.logo %>" alt="Logo <%= site.name %>" class="nav-logo-img" />
-    <% } else { %>
-      <span class="nav-logo-assoc">Association Sportive</span>
-      <span class="nav-logo-brand">Les Collines</span>
-      <span class="nav-logo-sub"><%= site.tagline %></span>
-    <% } %>
-  </a>
-  <ul class="nav-links" role="list">
-    <li><a href="#sports">Disciplines</a></li>
-    <li><a href="#pourquoi">Pourquoi nous</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#faq">FAQ</a></li>
-    <li><a href="/membre/login" class="nav-membre">Espace Adherents</a></li>
-    <li><a href="tel:<%= site.phones[0].replace(/\s/g,'') %>" class="nav-cta">Reserver</a></li>
-  </ul>
-  <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false">
-    <span></span><span></span><span></span>
-  </button>
-</nav>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
 
-<!-- ── MOBILE MENU ── -->
-<div class="mobile-menu" id="mobileMenu" role="menu">
-  <a href="#sports" role="menuitem">Disciplines</a>
-  <a href="#pourquoi" role="menuitem">Pourquoi nous</a>
-  <a href="#contact" role="menuitem">Contact</a>
-  <a href="#faq" role="menuitem">FAQ</a>
-  <a href="/membre/login" role="menuitem">Espace Adherents</a>
-  <a href="tel:<%= site.phones[0].replace(/\s/g,'') %>" class="nav-cta" role="menuitem">Reserver</a>
+<!-- ── EN-TÊTE ── -->
+<header class="site-header" id="navbar">
+  <div class="header-inner">
+    <a href="#accueil" class="brand" aria-label="<%= site.name %> — Accueil">
+      <img src="<%= logoSrc %>" alt="Logo <%= site.name %> — Fitness & Arts Martiaux" class="brand-logo" width="300" height="59" />
+    </a>
+    <nav class="main-nav" aria-label="Navigation principale">
+      <ul role="list">
+        <li><a href="#accueil" data-nav>Accueil</a></li>
+        <li><a href="#sports" data-nav>Nos disciplines</a></li>
+        <% if (nbSeances) { %><li><a href="#planning" data-nav>Planning</a></li><% } %>
+        <% if (aGalerie) { %><li><a href="#galerie" data-nav>Galerie</a></li><% } %>
+        <li><a href="#pourquoi" data-nav>Le club</a></li>
+        <li><a href="#contact" data-nav>Contact</a></li>
+      </ul>
+    </nav>
+    <div class="header-actions">
+      <a href="/membre/login" class="link-membre">Espace adhérents</a>
+      <a href="#contact" class="btn btn-accent btn-sm">Nous rejoindre</a>
+      <button class="burger" id="hamburger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ── MENU MOBILE ── -->
+<div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+  <nav aria-label="Navigation mobile">
+    <a href="#accueil">Accueil</a>
+    <a href="#sports">Nos disciplines</a>
+    <% if (nbSeances) { %><a href="#planning">Planning</a><% } %>
+    <% if (aGalerie) { %><a href="#galerie">Galerie</a><% } %>
+    <a href="#pourquoi">Le club</a>
+    <a href="#contact">Contact</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <div class="mobile-menu-foot">
+    <a href="#contact" class="btn btn-accent btn-block">Nous rejoindre</a>
+    <a href="/membre/login" class="btn btn-ghost btn-block">Espace adhérents</a>
+  </div>
 </div>
+
+<main id="contenu">
 
 <!-- ── HERO ── -->
 <section class="hero" id="accueil" aria-label="Accueil">
-  <div class="hero-bg" aria-hidden="true"></div>
-  <div class="hero-grid" aria-hidden="true"></div>
-  <div class="hero-content">
-    <div class="hero-badge">Association Sportive · Sidi Maarouf, Casablanca</div>
-    <h1 class="hero-title">
-      Les<br /><span>Collines</span><br />des Sports
-    </h1>
-    <p class="hero-subtitle">Salle de Sport &amp; Arts Martiaux &mdash; Sidi Maarouf, Casablanca</p>
-    <div class="hero-tags" aria-label="Services">
-      <% site.services.forEach(s => { %>
-        <span class="hero-tag"><%= s %></span>
+  <picture class="hero-media" aria-hidden="true">
+    <source media="(max-width: 760px)" srcset="/images/photos/hero-boxe-mobile.webp" />
+    <img src="/images/photos/hero-boxe.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+  </picture>
+  <div class="hero-overlay" aria-hidden="true"></div>
+  <div class="container hero-content">
+    <p class="eyebrow hero-in" style="--d:.05s">Association sportive · Sidi Maarouf, Casablanca</p>
+    <h1 class="hero-title hero-in" style="--d:.15s">Fitness &amp; arts martiaux <span>à Sidi Maarouf</span></h1>
+    <p class="hero-lead hero-in" style="--d:.25s">Salle de sport, musculation, cardio, cours collectifs et arts martiaux, à la Résidence Les Collines, Casablanca.</p>
+    <div class="hero-actions hero-in" style="--d:.35s">
+      <a href="#contact" class="btn btn-accent btn-lg">Nous rejoindre</a>
+      <a href="<%= nbSeances ? '#planning' : '#sports' %>" class="btn btn-ghost btn-lg"><%= nbSeances ? 'Voir le planning' : 'Nos disciplines' %>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><%- icone.fleche %></svg></a>
+    </div>
+    <ul class="hero-facts hero-in" style="--d:.45s" role="list">
+      <li><strong><%= tousSports.length %></strong><span>Disciplines</span></li>
+      <li><strong>3</strong><span>Pôles sportifs</span></li>
+      <% if (nbSeances) { %><li><strong><%= nbSeances %></strong><span>Séances / semaine</span></li><% } %>
+    </ul>
+  </div>
+  <a href="#poles" class="hero-scroll" aria-label="Descendre vers les pôles sportifs"><span></span></a>
+</section>
+
+<!-- ── BANDEAU CONTACT ── -->
+<div class="contact-strip" aria-label="Téléphone et WhatsApp">
+  <div class="container contact-strip-inner">
+    <div>
+      <span class="contact-strip-label">WhatsApp &amp; Tél — Infos &amp; inscriptions</span>
+      <div class="contact-strip-numbers">
+        <% site.phones.forEach((p, i) => { %>
+          <a href="tel:<%= telLien(p) %>"><%= p %></a><% if (i < site.phones.length - 1) { %><span aria-hidden="true">·</span><% } %>
+        <% }) %>
+      </div>
+    </div>
+    <a href="<%= whatsapp %>" target="_blank" rel="noopener noreferrer" class="btn btn-dark">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="<%= waPath %>"/></svg> Écrire sur WhatsApp
+    </a>
+  </div>
+</div>
+
+<!-- ── SERVICES (défilement) ── -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <% const tous = [...site.services, 'Arts martiaux', 'Fitness & performance', 'Bien-être']; %>
+    <% [...tous, ...tous].forEach(s => { %><span class="ticker-item"><%= s %></span><% }) %>
+  </div>
+</div>
+<ul class="sr-only" aria-label="Services">
+  <% site.services.forEach(s => { %><li><%= s %></li><% }) %>
+</ul>
+
+<!-- ── LES 3 PÔLES ── -->
+<section class="section section-dark" id="poles" aria-labelledby="poles-titre">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Nos disciplines à Casablanca</p>
+      <h2 class="section-title" id="poles-titre">Votre sport <span>à Sidi Maarouf</span></h2>
+      <p class="section-lead">Que vous veniez pour vous dépasser, apprendre un art martial ou simplement vous sentir mieux, notre salle de Sidi Maarouf à Casablanca vous accompagne à votre rythme : des cours encadrés par nos coachs, pour tous les niveaux, du premier entraînement jusqu'à la compétition.</p>
+    </div>
+    <div class="poles-grid">
+      <% poles.forEach((p, i) => { %>
+        <article class="pole-card reveal" style="--d:<%= i * .08 %>s">
+          <img src="<%= p.img %>" alt="<%= p.titre %> à la salle Les Collines, Sidi Maarouf" loading="lazy" width="1000" height="1250" />
+          <div class="pole-body">
+            <span class="pole-count"><%= sports[p.key].length %> discipline<%= sports[p.key].length > 1 ? 's' : '' %></span>
+            <h3><%= p.titre %></h3>
+            <p><%= p.texte %></p>
+            <ul class="pole-tags" role="list">
+              <% sports[p.key].forEach(s => { %><li><%= s %></li><% }) %>
+            </ul>
+            <a href="#sports" class="pole-link" data-tab-link="<%= p.key %>">Voir les disciplines
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><%- icone.fleche %></svg></a>
+          </div>
+        </article>
       <% }) %>
     </div>
-    <div class="hero-actions">
-      <a href="tel:<%= site.phones[0].replace(/\s/g,'') %>" class="btn-primary">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.8 19.79 19.79 0 01.1 2.18 2 2 0 012.1 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-        Nous Contacter
-      </a>
-      <a href="#sports" class="btn-outline">
-        Nos Disciplines
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-      </a>
-    </div>
-  </div>
-  <div class="hero-scroll" aria-hidden="true">
-    <div class="hero-scroll-line"></div>
-    <span>Défiler</span>
   </div>
 </section>
 
-<!-- ── PHONE BAR ── -->
-<div class="phone-bar" aria-label="Téléphone">
-  <div class="phone-bar-icon" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.8 19.79 19.79 0 01.1 2.18 2 2 0 012.1 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-  </div>
-  <div class="phone-bar-text">
-    <span class="phone-bar-label">WhatsApp &amp; Tél — Infos &amp; Inscriptions</span>
-    <div class="phone-bar-numbers">
-      <% site.phones.forEach((p, i) => { %>
-        <a href="tel:<%= p.replace(/\s/g,'') %>" style="color:inherit;"><%= p %></a>
-        <% if (i < site.phones.length - 1) { %><span class="phone-bar-sep">·</span><% } %>
+<!-- ── DISCIPLINES ── -->
+<section class="section section-light" id="sports" aria-labelledby="sports-titre">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow eyebrow-dark">Nos disciplines</p>
+      <h2 class="section-title" id="sports-titre">Trouvez <span>votre discipline</span></h2>
+    </div>
+    <div class="tabs reveal" role="tablist" aria-label="Pôles sportifs">
+      <% poles.forEach((p, i) => { %>
+        <button class="tab<%= i === 0 ? ' active' : '' %>" role="tab" id="tab-<%= p.key %>" aria-controls="panel-<%= p.key %>" aria-selected="<%= i === 0 %>" data-tab="<%= p.key %>"<%= i ? ' tabindex="-1"' : '' %>><%= p.titre %></button>
       <% }) %>
     </div>
-  </div>
-</div>
-
-<!-- ── TICKER ── -->
-<div class="services-strip" aria-hidden="true">
-  <div class="services-track" id="ticker">
-    <% const all = [...site.services, 'Arts Martiaux', 'Fitness & Performance', 'Bien-Être']; %>
-    <% [...all, ...all].forEach(s => { %>
-      <span class="service-item"><span class="service-dot"></span><%= s %></span>
-    <% }) %>
-  </div>
-</div>
-
-<!-- ── SPORTS ── -->
-<section class="sports-wrapper" id="sports" aria-label="Nos disciplines">
-  <div class="sports-header reveal">
-    <p class="section-label">Nos disciplines a Casablanca</p>
-    <h2 class="section-title">Votre sport<br /><span>à Sidi Maarouf</span></h2>
-    <p class="section-desc" style="text-align:center;margin:1rem auto 0;max-width:640px;">Que vous veniez pour vous dépasser, apprendre un art martial ou simplement vous sentir mieux, notre salle de Sidi Maarouf à Casablanca vous accompagne à votre rythme : des cours encadrés par nos coachs, pour tous les niveaux, du premier entraînement jusqu'à la compétition.</p>
-    <div class="divider" style="margin:1.2rem auto 0;"></div>
-  </div>
-
-  <div class="sports-tabs" role="tablist">
-    <button class="sports-tab active" role="tab" aria-selected="true" data-tab="martial">Arts Martiaux</button>
-    <button class="sports-tab" role="tab" aria-selected="false" data-tab="fitness">Fitness &amp; Performance</button>
-    <button class="sports-tab" role="tab" aria-selected="false" data-tab="wellbeing">Bien-Être</button>
-  </div>
-
-  <div class="sports-panels">
-    <%
-      const sportImages = {
-        'MMA':                  '/images/sports/mma.png',
-        'Aïkido':               '/images/sports/aikido.png',
-        'Karaté':               '/images/sports/karate.png',
-        'Taekwondo':            '/images/sports/taekwondo.png',
-        'Boxe':                 '/images/sports/boxe.png',
-        'Kick-Boxing':          '/images/sports/kick-boxing.png',
-        'Aerobic':              '/images/sports/aerobic.png',
-        'Kendo':                '/images/sports/kendo.png',
-        'Musculation':          '/images/sports/musculation.png',
-        'Cardio':               '/images/sports/cardio.png',
-        'Spinning':             '/images/sports/spinning.png',
-        'Cross Training':       '/images/sports/cross-training.png',
-        'Préparation Physique': '/images/sports/preparation-physique.png',
-        'Stretching':           '/images/sports/stretching.png',
-        'Mobilité':             '/images/sports/mobilite.png',
-        'Relaxation':           '/images/sports/relaxation.png'
-      };
-    %>
-    <% [['martial','panel-martial'],['fitness','panel-fitness'],['wellbeing','panel-wellbeing']].forEach(([key, id]) => { %>
-      <div class="sports-panel <%= key === 'martial' ? 'active' : '' %>" id="<%= id %>" role="tabpanel">
-        <% (site.sports[key] || []).forEach(sport => { %>
-          <div class="sport-card" tabindex="0">
+    <% poles.forEach((p, i) => { %>
+      <div class="sports-grid<%= i === 0 ? ' active' : '' %>" id="panel-<%= p.key %>" role="tabpanel" aria-labelledby="tab-<%= p.key %>"<%= i ? ' hidden' : '' %>>
+        <% sports[p.key].forEach(sport => { %>
+          <div class="sport-card">
             <div class="sport-icon" aria-hidden="true">
               <% if (sportImages[sport]) { %>
-                <img src="<%= sportImages[sport] %>" alt="<%= sport %> a Casablanca Sidi Maarouf — Les Collines des Sports" class="sport-img" loading="lazy" />
+                <img src="/images/sports/<%= sportImages[sport] %>.png" alt="" loading="lazy" width="64" height="64" />
               <% } else { %>
-                🏅
+                <span><%= sport.charAt(0) %></span>
               <% } %>
             </div>
-            <div class="sport-name"><%= sport %></div>
+            <div>
+              <h3 class="sport-name"><%= sport %></h3>
+              <span class="sport-pole"><%= nomPole[p.key] %></span>
+            </div>
           </div>
         <% }) %>
       </div>
@@ -147,178 +198,198 @@
   </div>
 </section>
 
-<!-- ── WHY US ── -->
-<section class="section" id="pourquoi" aria-label="Pourquoi nous">
-  <div class="reveal">
-    <p class="section-label">Pourquoi nous choisir</p>
-    <h2 class="section-title">La meilleure salle<br /><span>de Sidi Maarouf</span></h2>
-    <div class="divider"></div>
-    <p class="section-desc">A la Residence Les Collines, Sidi Maarouf, Casablanca &mdash; la salle de sport la plus complete du quartier. Arts martiaux, fitness et bien-etre sous un meme toit. Accessible depuis Californie, Ain Chock, Lissasfa et Dar Bouazza.</p>
+<% if (nbSeances) { %>
+<!-- ── PLANNING (séances de l'application de gestion) ── -->
+<section class="section section-dark" id="planning" aria-labelledby="planning-titre">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Planning de la semaine</p>
+      <h2 class="section-title" id="planning-titre">Nos <span>cours collectifs</span></h2>
+      <p class="section-lead">Les horaires des séances de la semaine. Pour une séance d'essai ou une question, contactez-nous sur WhatsApp.</p>
+    </div>
+    <div class="days-tabs" role="tablist" aria-label="Jours de la semaine">
+      <% joursPlanning.forEach((j, i) => { %>
+        <button class="day-tab<%= i === 0 ? ' active' : '' %>" role="tab" aria-selected="<%= i === 0 %>" data-jour="<%= j.jour %>"><%= j.jour.slice(0, 3) %><span><%= j.jour.slice(3) %></span></button>
+      <% }) %>
+    </div>
+    <div class="planning-grid">
+      <% joursPlanning.forEach((j, i) => { %>
+        <div class="planning-day<%= i === 0 ? ' active' : '' %>" data-jour="<%= j.jour %>">
+          <h3 class="planning-day-name"><%= j.jour %></h3>
+          <ul role="list">
+            <% j.seances.forEach(s => { %>
+              <li class="session">
+                <span class="session-time"><%= s.debut %><% if (s.fin) { %> – <%= s.fin %><% } %></span>
+                <span class="session-sport"><%= s.sport %></span>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+      <% }) %>
+    </div>
   </div>
-  <div class="why-grid">
-    <div class="why-card reveal">
+</section>
+<% } %>
+
+<% if (aGalerie) { %>
+<!-- ── GALERIE (photos de public/images/galerie) ── -->
+<section class="section section-dark" id="galerie" aria-labelledby="galerie-titre">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Galerie</p>
+      <h2 class="section-title" id="galerie-titre">La salle <span>en images</span></h2>
+    </div>
+    <div class="gallery-grid">
+      <% galerie.forEach((src, i) => { %>
+        <figure class="gallery-item reveal"><img src="<%= src %>" alt="Salle de sport Les Collines, Sidi Maarouf — photo <%= i + 1 %>" loading="lazy" /></figure>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ── LE CLUB / POURQUOI NOUS ── -->
+<section class="section section-dark section-border" id="pourquoi" aria-labelledby="pourquoi-titre">
+  <div class="container split">
+    <div class="split-media reveal">
+      <img src="/images/photos/salle-entrainement.webp" alt="Entraînement à la salle de sport Les Collines, Sidi Maarouf" loading="lazy" width="1200" height="1500" />
+      <div class="split-badge"><strong><%= tousSports.length %></strong><span>disciplines sous un même toit</span></div>
+    </div>
+    <div class="reveal">
+      <p class="eyebrow">Pourquoi nous choisir</p>
+      <h2 class="section-title" id="pourquoi-titre">La salle complète <span>de Sidi Maarouf</span></h2>
+      <p class="section-lead">À la Résidence Les Collines, Sidi Maarouf, Casablanca — arts martiaux, fitness et bien-être sous un même toit. Accessible depuis Californie, Aïn Chock, Lissasfa et Dar Bouazza.</p>
       <%
-        // Nombre et exemples tirés des listes de /admin → Disciplines sportives
-        const tousSports = [...(site.sports.martial || []), ...(site.sports.fitness || []), ...(site.sports.wellbeing || [])];
-        const exemples = [...(site.sports.martial || []).slice(0, 3), ...(site.sports.fitness || []).slice(0, 2), ...(site.sports.wellbeing || []).slice(0, 1)];
+        const exemples = [...sports.martial.slice(0, 3), ...sports.fitness.slice(0, 2), ...sports.wellbeing.slice(0, 1)];
       %>
-      <div class="why-number"><%= tousSports.length %></div>
-      <div class="why-title">Disciplines</div>
-      <div class="why-desc"><%= exemples.join(', ') %><%= tousSports.length > exemples.length ? ' et plus' : '' %> &mdash; tout dans une seule salle à Casablanca.</div>
-    </div>
-    <div class="why-card reveal">
-      <div class="why-number">3</div>
-      <div class="why-title">Pôles sportifs</div>
-      <div class="why-desc">Arts Martiaux, Fitness &amp; Performance, Bien-Etre &mdash; pour debutants et confirmes a Casablanca.</div>
-    </div>
-    <div class="why-card reveal">
-      <div class="why-number">1</div>
-      <div class="why-title">Adresse</div>
-      <div class="why-desc">Au coeur de Sidi Maarouf, Casablanca &mdash; proche de Californie, Ain Chock et Dar Bouazza.</div>
-    </div>
-    <div class="why-card reveal">
-      <div class="why-number">+</div>
-      <div class="why-title">Coaching & Nutrition</div>
-      <div class="why-desc">Coaching sportif personnalise et suivi nutritionnel a Casablanca pour atteindre vos objectifs.</div>
+      <ul class="features" role="list">
+        <li><span class="feature-num"><%= tousSports.length %></span><div><h3>Disciplines</h3><p><%= exemples.join(', ') %><%= tousSports.length > exemples.length ? ' et plus' : '' %> — tout dans une seule salle à Casablanca.</p></div></li>
+        <li><span class="feature-num">3</span><div><h3>Pôles sportifs</h3><p>Arts martiaux, fitness &amp; performance, bien-être — pour débutants et confirmés.</p></div></li>
+        <li><span class="feature-num">1</span><div><h3>Adresse</h3><p>Au cœur de Sidi Maarouf, Casablanca — proche de Californie, Aïn Chock et Dar Bouazza.</p></div></li>
+        <li><span class="feature-num">+</span><div><h3>Coaching &amp; nutrition</h3><p>Coaching sportif personnalisé et suivi nutritionnel pour atteindre vos objectifs.</p></div></li>
+      </ul>
     </div>
   </div>
 </section>
 
 <!-- ── CONTACT ── -->
-<div class="contact-wrapper" id="contact" aria-label="Contact">
-  <div class="contact-grid">
-    <!-- Infos -->
+<section class="section section-light" id="contact" aria-labelledby="contact-titre">
+  <div class="container contact-grid">
     <div class="reveal">
-      <p class="section-label">Nous contacter</p>
-      <h2 class="section-title">Venez<br /><span>nous voir</span></h2>
-      <div class="divider"></div>
-
-      <div class="contact-info-row">
-        <div class="contact-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.8 19.79 19.79 0 01.1 2.18 2 2 0 012.1 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-        </div>
-        <div>
-          <div class="contact-info-label">Téléphone &amp; WhatsApp</div>
-          <div class="contact-info-val">
-            <% site.phones.forEach(p => { %>
-              <a href="tel:<%= p.replace(/\s/g,'') %>"><%= p %></a><br />
-            <% }) %>
-          </div>
-        </div>
-      </div>
-
-      <div class="contact-info-row">
-        <div class="contact-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        </div>
-        <div>
-          <div class="contact-info-label">Email</div>
-          <div class="contact-info-val"><a href="mailto:<%= site.email %>"><%= site.email %></a></div>
-        </div>
-      </div>
-
-      <div class="contact-info-row">
-        <div class="contact-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-        </div>
-        <div>
-          <div class="contact-info-label">Adresse</div>
-          <div class="contact-info-val"><%= site.address %></div>
-        </div>
-      </div>
-
-      <!-- Réseaux sociaux -->
-      <div class="social-links">
+      <p class="eyebrow eyebrow-dark">Nous contacter</p>
+      <h2 class="section-title" id="contact-titre">Venez <span>nous voir</span></h2>
+      <ul class="contact-list" role="list">
+        <li>
+          <span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><%- icone.tel %></svg></span>
+          <div><span class="contact-label">Téléphone &amp; WhatsApp</span>
+            <% site.phones.forEach(p => { %><a href="tel:<%= telLien(p) %>" class="contact-value"><%= p %></a><% }) %></div>
+        </li>
+        <li>
+          <span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><%- icone.mail %></svg></span>
+          <div><span class="contact-label">Email</span><a href="mailto:<%= site.email %>" class="contact-value"><%= site.email %></a></div>
+        </li>
+        <li>
+          <span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><%- icone.pin %></svg></span>
+          <div><span class="contact-label">Adresse</span><span class="contact-value"><%= site.address %></span></div>
+        </li>
+      </ul>
+      <div class="socials">
         <% if (site.social.instagram) { %>
-        <a href="https://instagram.com/<%= site.social.instagram %>" target="_blank" rel="noopener noreferrer" class="social-link">
-          <div class="social-logo instagram" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="white"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-          </div>
-          <div><div class="social-name">Instagram</div><div class="social-handle">@<%= site.social.instagram %></div></div>
-        </a>
+          <a href="https://instagram.com/<%= site.social.instagram %>" target="_blank" rel="noopener noreferrer" class="social" aria-label="Instagram @<%= site.social.instagram %>">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            <span>@<%= site.social.instagram %></span>
+          </a>
         <% } %>
         <% if (site.social.snapchat) { %>
-        <a href="https://snapchat.com/add/<%= site.social.snapchat %>" target="_blank" rel="noopener noreferrer" class="social-link">
-          <div class="social-logo snapchat" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="#000"><path d="M12.166 2C9.703 2 7.012 3.456 6.045 6.144c-.338.929-.28 1.954-.257 2.98a.39.39 0 01-.144.31c-.254.18-.742.31-1.155.155-.12-.046-.248-.046-.37-.01a.64.64 0 00-.434.594c.015.35.31.628.66.688.543.09.896.343 1.04.653.13.28.028.557-.322.854-1.2 1.025-1.433 2.012-.758 2.805.27.316.683.524 1.177.586.072.01.135.047.18.102.045.054.065.12.057.187-.11.88-.487 1.464-1.085 1.698-.32.124-.504.367-.456.628.077.422.76.716 1.775.786.27.018.458.085.545.196.117.147.01.394-.118.704-.14.34-.29.722-.216 1.064.164.738.994 1.014 1.738 1.014.337 0 .672-.055.97-.164.636-.234 1.23-.351 1.764-.351.525 0 1.12.117 1.775.35.305.112.638.166.98.166.844 0 1.697-.36 1.793-1.01.073-.342-.076-.723-.216-1.065-.128-.31-.235-.556-.118-.703.086-.11.276-.178.544-.196 1.015-.07 1.698-.364 1.776-.787.048-.26-.136-.503-.457-.627-.597-.234-.974-.818-1.085-1.698a.237.237 0 01.057-.187.24.24 0 01.18-.102c.494-.062.907-.27 1.177-.586.675-.793.441-1.78-.759-2.805-.35-.297-.45-.573-.32-.854.142-.31.496-.563 1.04-.653.35-.06.645-.338.66-.688a.64.64 0 00-.435-.594.753.753 0 00-.37.01c-.412.155-.9.025-1.155-.154a.39.39 0 01-.144-.31c.022-1.027.08-2.052-.257-2.981C17.021 3.386 14.34 2 12.166 2z"/></svg>
-          </div>
-          <div><div class="social-name">Snapchat</div><div class="social-handle"><%= site.social.snapchat %></div></div>
-        </a>
+          <a href="https://snapchat.com/add/<%= site.social.snapchat %>" target="_blank" rel="noopener noreferrer" class="social" aria-label="Snapchat <%= site.social.snapchat %>">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.166 2C9.703 2 7.012 3.456 6.045 6.144c-.338.929-.28 1.954-.257 2.98a.39.39 0 01-.144.31c-.254.18-.742.31-1.155.155-.12-.046-.248-.046-.37-.01a.64.64 0 00-.434.594c.015.35.31.628.66.688.543.09.896.343 1.04.653.13.28.028.557-.322.854-1.2 1.025-1.433 2.012-.758 2.805.27.316.683.524 1.177.586.072.01.135.047.18.102.045.054.065.12.057.187-.11.88-.487 1.464-1.085 1.698-.32.124-.504.367-.456.628.077.422.76.716 1.775.786.27.018.458.085.545.196.117.147.01.394-.118.704-.14.34-.29.722-.216 1.064.164.738.994 1.014 1.738 1.014.337 0 .672-.055.97-.164.636-.234 1.23-.351 1.764-.351.525 0 1.12.117 1.775.35.305.112.638.166.98.166.844 0 1.697-.36 1.793-1.01.073-.342-.076-.723-.216-1.065-.128-.31-.235-.556-.118-.703.086-.11.276-.178.544-.196 1.015-.07 1.698-.364 1.776-.787.048-.26-.136-.503-.457-.627-.597-.234-.974-.818-1.085-1.698a.237.237 0 01.057-.187.24.24 0 01.18-.102c.494-.062.907-.27 1.177-.586.675-.793.441-1.78-.759-2.805-.35-.297-.45-.573-.32-.854.142-.31.496-.563 1.04-.653.35-.06.645-.338.66-.688a.64.64 0 00-.435-.594.753.753 0 00-.37.01c-.412.155-.9.025-1.155-.154a.39.39 0 01-.144-.31c.022-1.027.08-2.052-.257-2.981C17.021 3.386 14.34 2 12.166 2z"/></svg>
+            <span><%= site.social.snapchat %></span>
+          </a>
         <% } %>
         <% if (site.social.tiktok) { %>
-        <a href="https://tiktok.com/<%= site.social.tiktok.startsWith('@') ? site.social.tiktok : '@'+site.social.tiktok %>" target="_blank" rel="noopener noreferrer" class="social-link">
-          <div class="social-logo tiktok" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="white"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.71a8.17 8.17 0 004.78 1.52V6.78a4.83 4.83 0 01-1.01-.09z"/></svg>
-          </div>
-          <div><div class="social-name">TikTok</div><div class="social-handle"><%= site.social.tiktok %></div></div>
-        </a>
+          <a href="https://tiktok.com/<%= site.social.tiktok.startsWith('@') ? site.social.tiktok : '@' + site.social.tiktok %>" target="_blank" rel="noopener noreferrer" class="social" aria-label="TikTok <%= site.social.tiktok %>">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.71a8.17 8.17 0 004.78 1.52V6.78a4.83 4.83 0 01-1.01-.09z"/></svg>
+            <span><%= site.social.tiktok %></span>
+          </a>
         <% } %>
       </div>
     </div>
 
-    <!-- CTA + Map -->
     <div class="reveal">
-      <div class="contact-cta-box">
-        <p class="section-label" style="text-align:center;">Prêt à commencer ?</p>
-        <h3 class="contact-cta-title">Rejoignez-nous<br /><span>aujourd'hui</span></h3>
-        <p class="contact-cta-desc">Contactez-nous par téléphone ou WhatsApp pour toute information sur les inscriptions, les horaires et les tarifs.</p>
+      <div class="cta-card">
+        <p class="eyebrow">Prêt à commencer ?</p>
+        <h3 class="cta-title">Rejoignez-nous <span>aujourd'hui</span></h3>
+        <p class="cta-text">Contactez-nous par téléphone ou WhatsApp pour toute information sur les inscriptions, les horaires et les tarifs.</p>
+        <a href="<%= whatsapp %>" target="_blank" rel="noopener noreferrer" class="btn btn-accent btn-block">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="<%= waPath %>"/></svg> WhatsApp
+        </a>
         <% site.phones.forEach(p => { %>
-          <a href="tel:<%= p.replace(/\s/g,'') %>" class="btn-primary" style="width:100%;justify-content:center;margin-bottom:.8rem;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.8 19.79 19.79 0 01.1 2.18 2 2 0 012.1 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-            <%= p %>
+          <a href="tel:<%= telLien(p) %>" class="btn btn-ghost btn-block">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><%- icone.tel %></svg> <%= p %>
           </a>
         <% }) %>
-        <a href="mailto:<%= site.email %>" class="btn-outline" style="width:100%;justify-content:center;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          Écrire un email
+        <a href="mailto:<%= site.email %>" class="btn btn-ghost btn-block">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><%- icone.mail %></svg> Écrire un email
         </a>
       </div>
-
-      <div class="map-embed" style="border-radius:4px;overflow:hidden;border:1px solid var(--border);margin-top:1.5rem;">
+      <div class="map">
         <iframe
           src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3325.5!2d-7.6536!3d33.5354!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sResidence+Les+Collines+Sidi+Maarouf+Casablanca!5e0!3m2!1sfr!2sma!4v1"
-          width="100%" height="250" style="border:0;" allowfullscreen="" loading="lazy"
+          width="100%" height="260" style="border:0;" allowfullscreen="" loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"
           title="Salle de sport Les Collines des Sports — Sidi Maarouf, Casablanca sur Google Maps">
         </iframe>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ── FAQ SEO ── -->
-<section class="section" id="faq" aria-label="Questions frequentes">
-  <div class="reveal">
-    <p class="section-label">Questions frequentes</p>
-    <h2 class="section-title">Tout savoir sur<br /><span>notre salle</span></h2>
-    <div class="divider"></div>
-  </div>
-  <div class="faq-list">
-    <details class="faq-item reveal">
-      <summary class="faq-question">Ou se trouve la salle de sport Les Collines des Sports a Casablanca ?</summary>
-      <p class="faq-answer">Notre salle de sport se situe a la <strong>Residence Les Collines, Sidi Maarouf, Casablanca</strong>. Nous sommes facilement accessibles depuis les quartiers de Californie, Ain Chock, Lissasfa, Dar Bouazza et tout Casablanca.</p>
-    </details>
-    <details class="faq-item reveal">
-      <summary class="faq-question">Quels sports et disciplines proposez-vous a Sidi Maarouf ?</summary>
-      <p class="faq-answer">Nous proposons <strong>de nombreuses disciplines</strong> reparties en 3 poles : <strong>Arts Martiaux</strong> (MMA, Boxe, Karate, Taekwondo, Kick-Boxing, Aikido, Kendo, Aerobic), <strong>Fitness &amp; Performance</strong> (Musculation, Cardio, Spinning, Cross Training, Preparation Physique) et <strong>Bien-Etre</strong> (Stretching, Mobilite, Relaxation).</p>
-    </details>
-    <details class="faq-item reveal">
-      <summary class="faq-question">Quels sont les horaires de la salle de sport a Casablanca ?</summary>
-      <p class="faq-answer">Notre salle de sport a Sidi Maarouf est ouverte du <strong>lundi au vendredi de 7h a 22h</strong> et le <strong>samedi de 8h a 20h</strong>. Contactez-nous pour plus d'informations.</p>
-    </details>
-    <details class="faq-item reveal">
-      <summary class="faq-question">Comment s'inscrire a Les Collines des Sports ?</summary>
-      <p class="faq-answer">Pour vous inscrire, appelez-nous ou envoyez un WhatsApp au <strong>06 61 09 27 66</strong> ou <strong>06 62 02 87 33</strong>. Vous pouvez aussi nous ecrire a <strong>lescollines.fitness@gmail.com</strong>. Venez directement a la salle pour decouvrir nos installations !</p>
-    </details>
-    <details class="faq-item reveal">
-      <summary class="faq-question">Proposez-vous du coaching personnalise et du suivi nutritionnel ?</summary>
-      <p class="faq-answer">Oui ! Nous proposons du <strong>coaching sportif personnalise</strong> et un <strong>suivi nutritionnel</strong> adapte a vos objectifs : perte de poids, prise de masse, preparation physique, remise en forme. Nos coachs certifies vous accompagnent a chaque etape.</p>
-    </details>
-    <details class="faq-item reveal">
-      <summary class="faq-question">La salle est-elle adaptee aux debutants ?</summary>
-      <p class="faq-answer">Absolument ! Nos cours a Casablanca sont accessibles <strong>a tous les niveaux</strong>, des debutants complets aux sportifs confirmes. Nos coachs adaptent les exercices a votre niveau et vous accompagnent dans votre progression.</p>
-    </details>
+<!-- ── FAQ ── -->
+<section class="section section-dark section-border" id="faq" aria-labelledby="faq-titre">
+  <div class="container container-narrow">
+    <div class="section-head reveal">
+      <p class="eyebrow">Questions fréquentes</p>
+      <h2 class="section-title" id="faq-titre">Tout savoir sur <span>notre salle</span></h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item reveal">
+        <summary>Où se trouve la salle de sport Les Collines des Sports à Casablanca ?</summary>
+        <p>Notre salle de sport se situe à la <strong>Résidence Les Collines, Sidi Maarouf, Casablanca</strong>. Nous sommes facilement accessibles depuis les quartiers de Californie, Aïn Chock, Lissasfa, Dar Bouazza et tout Casablanca.</p>
+      </details>
+      <details class="faq-item reveal">
+        <summary>Quels sports et disciplines proposez-vous à Sidi Maarouf ?</summary>
+        <p>Nous proposons <strong>de nombreuses disciplines</strong> réparties en 3 pôles : <strong>Arts martiaux</strong> (<%= sports.martial.join(', ') %>), <strong>Fitness &amp; performance</strong> (<%= sports.fitness.join(', ') %>) et <strong>Bien-être</strong> (<%= sports.wellbeing.join(', ') %>).</p>
+      </details>
+      <details class="faq-item reveal">
+        <summary>Quels sont les horaires de la salle de sport à Casablanca ?</summary>
+        <p>Notre salle de sport à Sidi Maarouf est ouverte du <strong>lundi au vendredi de 7h à 22h</strong> et le <strong>samedi de 8h à 20h</strong>. Contactez-nous pour plus d'informations.</p>
+      </details>
+      <details class="faq-item reveal">
+        <summary>Comment s'inscrire à Les Collines des Sports ?</summary>
+        <p>Pour vous inscrire, appelez-nous ou envoyez un WhatsApp au <%- site.phones.map(p => '<strong>' + p.replace(/[<>&"]/g, '') + '</strong>').join(' ou ') %>. Vous pouvez aussi nous écrire à <strong><%= site.email %></strong>. Venez directement à la salle pour découvrir nos installations !</p>
+      </details>
+      <details class="faq-item reveal">
+        <summary>Proposez-vous du coaching personnalisé et du suivi nutritionnel ?</summary>
+        <p>Oui ! Nous proposons du <strong>coaching sportif personnalisé</strong> et un <strong>suivi nutritionnel</strong> adapté à vos objectifs : perte de poids, prise de masse, préparation physique, remise en forme. Nos coachs certifiés vous accompagnent à chaque étape.</p>
+      </details>
+      <details class="faq-item reveal">
+        <summary>La salle est-elle adaptée aux débutants ?</summary>
+        <p>Absolument ! Nos cours à Casablanca sont accessibles <strong>à tous les niveaux</strong>, des débutants complets aux sportifs confirmés. Nos coachs adaptent les exercices à votre niveau et vous accompagnent dans votre progression.</p>
+      </details>
+    </div>
   </div>
 </section>
 
-<%- include('partials/footer') %>
+</main>
+
+<!-- ── BARRE D'ACTION MOBILE ── -->
+<div class="mobile-cta" aria-label="Contact rapide">
+  <a href="tel:<%= tel1 %>" class="mobile-cta-call">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><%- icone.tel %></svg> Appeler
+  </a>
+  <a href="<%= whatsapp %>" target="_blank" rel="noopener noreferrer" class="mobile-cta-wa">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="<%= waPath %>"/></svg> WhatsApp
+  </a>
+</div>
+
+<%- include('partials/footer', { logoSrc, whatsapp, telLien, nbSeances, aGalerie }) %>

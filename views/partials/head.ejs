@@ -42,7 +42,7 @@
   <link rel="icon" type="image/png" href="/images/logo-square.png" />
   <link rel="apple-touch-icon" href="/images/logo-square.png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#c8f700" />
+  <meta name="theme-color" content="#111111" />
 
   <!-- Structured Data JSON-LD : SportsActivityLocation -->
   <script type="application/ld+json">
@@ -168,7 +168,7 @@
       {
         "@type": "Question",
         "name": "Comment s'inscrire a Les Collines des Sports Casablanca ?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Contactez-nous par telephone ou WhatsApp au 06 61 09 27 66 ou au 06 62 02 87 33. Vous pouvez aussi nous envoyer un email a lescollines.fitness@gmail.com." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Contactez-nous par telephone ou WhatsApp au <%= site.phones.join(' ou au ') %>. Vous pouvez aussi nous envoyer un email a <%= site.email %>." }
       },
       {
         "@type": "Question",
@@ -181,7 +181,12 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
+  <!-- Photo d'accueil chargée en priorité (version mobile / ordinateur) -->
+  <link rel="preload" as="image" href="/images/photos/hero-boxe-mobile.webp" media="(max-width: 760px)" />
+  <link rel="preload" as="image" href="/images/photos/hero-boxe.webp" media="(min-width: 761px)" />
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="/css/style.css?v=2" />
 </head>
-<body>
+<body class="page-accueil">
