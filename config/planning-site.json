@@ -1,0 +1,10 @@
+{
+  "_note": "Horaires affichés sur le site public seulement. Ils remplacent, pour ces sports, les séances du planning de l'application de gestion, qui continue de régler l'ouverture des portes.",
+  "remplacer": {
+    "Aérobic": [
+      { "jour": "Lundi",    "debut": "18:30", "fin": "19:30" },
+      { "jour": "Mercredi", "debut": "18:30", "fin": "19:30" },
+      { "jour": "Vendredi", "debut": "18:30", "fin": "19:30" }
+    ]
+  }
+}
