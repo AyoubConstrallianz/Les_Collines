@@ -5,6 +5,16 @@
       { "jour": "Lundi",    "debut": "18:30", "fin": "19:30" },
       { "jour": "Mercredi", "debut": "18:30", "fin": "19:30" },
       { "jour": "Vendredi", "debut": "18:30", "fin": "19:30" }
+    ],
+    "Musculation": [
+      { "jour": "Lundi",    "debut": "07:00", "fin": "23:00" },
+      { "jour": "Mardi",    "debut": "07:00", "fin": "23:00" },
+      { "jour": "Mercredi", "debut": "07:00", "fin": "23:00" },
+      { "jour": "Jeudi",    "debut": "07:00", "fin": "23:00" },
+      { "jour": "Vendredi", "debut": "07:00", "fin": "12:00" },
+      { "jour": "Vendredi", "debut": "14:30", "fin": "23:00" },
+      { "jour": "Samedi",   "debut": "10:00", "fin": "23:00" },
+      { "jour": "Dimanche", "debut": "10:00", "fin": "14:30" }
     ]
   }
 }
