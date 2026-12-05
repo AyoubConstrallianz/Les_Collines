@@ -348,3 +348,9 @@ a.contact-value:hover { text-decoration: underline; text-decoration-color: var(-
   .eyebrow { align-items: flex-start; letter-spacing: .16em; font-size: .78rem; }
   .eyebrow::before { flex-shrink: 0; margin-top: .55em; width: 22px; }
 }
+
+/* ── Planning : les 7 jours sur une seule ligne sur grand écran ── */
+@media (min-width: 1100px) {
+  .planning-grid.jours-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6rem; }
+  .planning-grid.jours-7 .planning-day { padding-left: .9rem; padding-right: .9rem; }
+}

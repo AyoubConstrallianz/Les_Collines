@@ -212,7 +212,7 @@
         <button class="day-tab<%= i === 0 ? ' active' : '' %>" role="tab" aria-selected="<%= i === 0 %>" data-jour="<%= j.jour %>"><%= j.jour.slice(0, 3) %><span><%= j.jour.slice(3) %></span></button>
       <% }) %>
     </div>
-    <div class="planning-grid">
+    <div class="planning-grid<%= joursPlanning.length >= 7 ? ' jours-7' : '' %>">
       <% joursPlanning.forEach((j, i) => { %>
         <div class="planning-day<%= i === 0 ? ' active' : '' %>" data-jour="<%= j.jour %>">
           <h3 class="planning-day-name"><%= j.jour %></h3>
