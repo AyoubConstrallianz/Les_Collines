@@ -1,16 +1,18 @@
 const express = require('express');
 const router  = express.Router();
-const fs      = require('fs');
-const path    = require('path');
+const { getSite, lireLogo } = require('../lib/site-config');
 
-const CONFIG_PATH = path.join(__dirname, '../config/site.json');
+router.get('/', async (req, res, next) => {
+  try { res.render('index', { site: await getSite() }); } catch (e) { next(e); }
+});
 
-function getSite() {
-  return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-}
-
-router.get('/', (req, res) => {
-  res.render('index', { site: getSite() });
+// Logo envoyé depuis /admin (rangé dans Supabase)
+router.get('/site-logo', async (req, res) => {
+  try {
+    const logo = await lireLogo();
+    if (!logo) return res.redirect('/images/logo.png');
+    res.set({ 'Content-Type': logo.type, 'Cache-Control': 'public, max-age=86400' }).send(logo.buffer);
+  } catch (_) { res.redirect('/images/logo.png'); }
 });
 
 // ── Sitemap XML ──

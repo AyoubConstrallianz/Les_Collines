@@ -6,15 +6,15 @@ const multer  = require('multer');
 const bcrypt  = require('bcryptjs');
 const crypto  = require('crypto');
 const auth    = require('../middleware/auth');
+const siteCfg = require('../lib/site-config');
 
-const CONFIG_PATH   = path.join(__dirname, '../config/site.json');
 const MEMBERS_PATH  = path.join(__dirname, '../data/members.json');
 const CONTENT_PATH  = path.join(__dirname, '../data/content.json');
 const UPLOADS_DIR   = path.join(__dirname, '../public/uploads');
 
 // ── Helpers ──
-const getSite     = () => JSON.parse(fs.readFileSync(CONFIG_PATH,  'utf8'));
-const saveSite    = d  => fs.writeFileSync(CONFIG_PATH,  JSON.stringify(d, null, 2), 'utf8');
+// Réglages du site : rangés dans Supabase (fichiers en lecture seule sur Vercel) — voir lib/site-config.js
+const { getSite, saveSite } = siteCfg;
 const getMembers  = () => JSON.parse(fs.readFileSync(MEMBERS_PATH, 'utf8'));
 const saveMembers = d  => fs.writeFileSync(MEMBERS_PATH, JSON.stringify(d, null, 2), 'utf8');
 const getContent  = () => JSON.parse(fs.readFileSync(CONTENT_PATH, 'utf8'));
@@ -22,17 +22,10 @@ const saveContent = d  => fs.writeFileSync(CONTENT_PATH, JSON.stringify(d, null,
 const newId       = () => crypto.randomUUID();
 
 // ── Multer: logo ──
-const logoStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(UPLOADS_DIR);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => cb(null, 'logo' + path.extname(file.originalname).toLowerCase())
-});
+// Gardé en mémoire puis rangé dans Supabase (le disque de Vercel est en lecture seule)
 const uploadLogo = multer({
-  storage: logoStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 1024 * 1024 },
   fileFilter: (req, file, cb) => file.mimetype.startsWith('image/') ? cb(null, true) : cb(new Error('Image uniquement'))
 });
 
@@ -107,52 +100,49 @@ router.get('/logout', (req, res) => {
 // ════════════════════════════════════════════════
 // DASHBOARD (site settings)
 // ════════════════════════════════════════════════
-router.get('/dashboard', auth, (req, res) => {
-  res.render('admin/dashboard', { site: getSite(), success: req.query.success || null });
+// Erreur d'enregistrement : retour au tableau de bord avec un message (au lieu de « Internal Server Error »)
+const enregistrer = (succes, action) => async (req, res) => {
+  try { await action(req); res.redirect('/admin/dashboard?success=' + succes); }
+  catch (e) { console.error('Admin site :', e.message); res.redirect('/admin/dashboard?error=' + encodeURIComponent(e.message.slice(0, 160))); }
+};
+
+router.get('/dashboard', auth, async (req, res) => {
+  res.render('admin/dashboard', { site: await getSite(), success: req.query.success || null, error: req.query.error || null });
 });
 
-router.post('/update-contact', auth, (req, res) => {
-  const site = getSite();
-  site.phones  = [req.body.phone1, req.body.phone2].filter(p => p && p.trim());
-  site.email   = req.body.email   || site.email;
-  site.address = req.body.address || site.address;
-  saveSite(site);
-  res.redirect('/admin/dashboard?success=contact');
-});
+router.post('/update-contact', auth, enregistrer('contact', async req => {
+  const site = await getSite();
+  site.phones  = [req.body.phone1, req.body.phone2].map(p => (p || '').trim()).filter(Boolean);
+  site.email   = (req.body.email || '').trim()   || site.email;
+  site.address = (req.body.address || '').trim() || site.address;
+  await saveSite(site);
+}));
 
-router.post('/update-social', auth, (req, res) => {
-  const site = getSite();
-  site.social = { instagram: req.body.instagram || '', snapchat: req.body.snapchat || '', tiktok: req.body.tiktok || '' };
-  saveSite(site);
-  res.redirect('/admin/dashboard?success=social');
-});
+router.post('/update-social', auth, enregistrer('social', async req => {
+  const site = await getSite();
+  site.social = { instagram: (req.body.instagram || '').trim(), snapchat: (req.body.snapchat || '').trim(), tiktok: (req.body.tiktok || '').trim() };
+  await saveSite(site);
+}));
 
-router.post('/update-logo', auth, uploadLogo.single('logo'), (req, res) => {
-  if (req.file) { const site = getSite(); site.logo = '/uploads/' + req.file.filename; saveSite(site); }
-  res.redirect('/admin/dashboard?success=logo');
-});
+router.post('/update-logo', auth, (req, res, next) => uploadLogo.single('logo')(req, res, err => {
+  if (err) return res.redirect('/admin/dashboard?error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'Logo trop lourd : 1 Mo maximum.' : err.message));
+  next();
+}), enregistrer('logo', async req => { if (req.file) await siteCfg.saveLogo(req.file); }));
 
-router.post('/remove-logo', auth, (req, res) => {
-  const site = getSite();
-  if (site.logo) { const fp = path.join(__dirname, '../public', site.logo); if (fs.existsSync(fp)) fs.unlinkSync(fp); }
-  site.logo = null; saveSite(site);
-  res.redirect('/admin/dashboard?success=logo');
-});
+router.post('/remove-logo', auth, enregistrer('logo', async () => { await siteCfg.removeLogo(); }));
 
-router.post('/update-services', auth, (req, res) => {
-  const site = getSite();
-  site.services = (req.body.services || '').split('\n').map(s => s.trim()).filter(Boolean);
-  saveSite(site);
-  res.redirect('/admin/dashboard?success=services');
-});
+router.post('/update-services', auth, enregistrer('services', async req => {
+  const site = await getSite();
+  site.services = (req.body.services || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  await saveSite(site);
+}));
 
-router.post('/update-sports', auth, (req, res) => {
-  const site = getSite();
-  const parse = v => (v || '').split('\n').map(s => s.trim()).filter(Boolean);
+router.post('/update-sports', auth, enregistrer('sports', async req => {
+  const site = await getSite();
+  const parse = v => (v || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   site.sports = { martial: parse(req.body.martial), fitness: parse(req.body.fitness), wellbeing: parse(req.body.wellbeing) };
-  saveSite(site);
-  res.redirect('/admin/dashboard?success=sports');
-});
+  await saveSite(site);
+}));
 
 // ════════════════════════════════════════════════
 // ADHÉRENTS

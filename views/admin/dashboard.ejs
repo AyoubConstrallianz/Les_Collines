@@ -144,6 +144,11 @@
       <p>Gérez les informations affichées sur votre site web.</p>
     </div>
 
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="toast" style="border-color:#e5484d;color:#ff8a8a">
+        <span>Enregistrement impossible : <%= error %></span>
+      </div>
+    <% } %>
     <% if (success) { %>
       <div class="toast">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
@@ -193,7 +198,7 @@
               <% } %>
             </div>
           </div>
-          <p class="field-hint">Formats acceptés : JPG, PNG, SVG, WEBP — max 5 Mo</p>
+          <p class="field-hint">Formats acceptés : JPG, PNG, SVG, WEBP — max 1 Mo</p>
         </div>
       </div>
 
