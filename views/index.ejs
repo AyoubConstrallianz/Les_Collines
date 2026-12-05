@@ -157,9 +157,14 @@
   </div>
   <div class="why-grid">
     <div class="why-card reveal">
-      <div class="why-number"><%= (site.sports.martial||[]).length + (site.sports.fitness||[]).length + (site.sports.wellbeing||[]).length %></div>
+      <%
+        // Nombre et exemples tirés des listes de /admin → Disciplines sportives
+        const tousSports = [...(site.sports.martial || []), ...(site.sports.fitness || []), ...(site.sports.wellbeing || [])];
+        const exemples = [...(site.sports.martial || []).slice(0, 3), ...(site.sports.fitness || []).slice(0, 2), ...(site.sports.wellbeing || []).slice(0, 1)];
+      %>
+      <div class="why-number"><%= tousSports.length %></div>
       <div class="why-title">Disciplines</div>
-      <div class="why-desc">MMA, Boxe, Karate, Musculation, Cardio et plus &mdash; tout dans une seule salle a Casablanca.</div>
+      <div class="why-desc"><%= exemples.join(', ') %><%= tousSports.length > exemples.length ? ' et plus' : '' %> &mdash; tout dans une seule salle à Casablanca.</div>
     </div>
     <div class="why-card reveal">
       <div class="why-number">3</div>
