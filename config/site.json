@@ -3,8 +3,7 @@
   "tagline": "Fitness & Arts Martiaux",
   "logo": "/images/logo.png",
   "phones": [
-    "06 61 09 27 66",
-    "06 62 02 87 33"
+    "07 73 26 14 33"
   ],
   "email": "lescollines.fitness@gmail.com",
   "address": "Résidence Les Collines, Sidi Maarouf, Casablanca, Maroc",
@@ -23,13 +22,10 @@
   "sports": {
     "martial": [
       "MMA",
-      "Aïkido",
       "Karaté",
-      "Taekwondo",
       "Boxe",
       "Kick-Boxing",
-      "Aerobic",
-      "Kendo"
+      "Aerobic"
     ],
     "fitness": [
       "Musculation",
