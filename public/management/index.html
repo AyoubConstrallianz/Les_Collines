@@ -1247,7 +1247,7 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
             <button class="btn btn-sm" onclick="const z=document.getElementById('restes-zone');z.style.display=z.style.display==='none'?'block':'none';this.textContent=z.style.display==='none'?t('msg.show'):t('msg.hide')" style="font-size:12px" data-i18n="msg.show">Afficher</button>
           </div>
           <div id="restes-zone" style="overflow-x:auto;display:none">
-            <table><thead><tr><th data-i18n="common.nom">Nom</th><th data-i18n="clients.tel">Téléphone</th><th data-i18n="restes.paiement">Paiement</th><th style="text-align:end" data-i18n="reste.a_payer">À payer</th><th style="text-align:end" data-i18n="reste.deja_paye">Déjà payé</th><th style="text-align:end" data-i18n="paie.reste">Reste à payer</th><th data-i18n="clients.action_rapide">Action rapide</th></tr></thead>
+            <table><thead><tr><th data-i18n="common.nom">Nom</th><th data-i18n="clients.tel">Téléphone</th><th data-i18n="ld.discipline">Discipline</th><th data-i18n="restes.paiement">Paiement</th><th style="text-align:end" data-i18n="reste.a_payer">À payer</th><th style="text-align:end" data-i18n="reste.deja_paye">Déjà payé</th><th style="text-align:end" data-i18n="paie.reste">Reste à payer</th><th data-i18n="clients.action_rapide">Action rapide</th></tr></thead>
             <tbody id="restes-tb"></tbody></table>
           </div>
         </div>
@@ -8117,7 +8117,7 @@ async function loadRestes() {
   const [ra, rb, rc, rassur] = await Promise.all([
     fetchAllRows(() => sb.from('paiements').select('id,client_id,montant,montant_du,type,date_paiement,mode,created_at,clients(id,prenom,nom,telephone,sports,sport)').not('montant_du', 'is', null).order('id')),
     fetchAllRows(() => sb.from('paiements').select('id,montant,reste_de').not('reste_de', 'is', null).order('id')),
-    fetchAllRows(() => sb.from('clients').select('id,prenom,nom,telephone,statut').eq('statut', 'Actif').order('id')),
+    fetchAllRows(() => sb.from('clients').select('id,prenom,nom,telephone,statut,sports,sport').eq('statut', 'Actif').order('id')),
     fetchAllRows(() => sb.from('paiements').select('client_id,date_paiement').eq('type', 'Assurance').order('id')),
     loadParametres()
   ]);
@@ -8142,6 +8142,7 @@ async function loadRestes() {
     return `<tr style="cursor:pointer" title="${t('fiche.voir')}" onclick="ouvrirFicheClient('${r.orig.client_id}', event)">
       <td><strong>${echapper(`${c.prenom || ''} ${c.nom || ''}`.trim())}</strong></td>
       <td>${echapper(c.telephone || '—')}</td>
+      <td style="font-size:12px">${sports.length ? sports.map(x => `<span class="badge b-i" style="margin:1px 2px 1px 0">${echapper(x)}</span>`).join('') : '—'}</td>
       <td style="font-size:12px">${r.assurNonPayee ? `${t('reste.assur_lib')}<div style="font-size:11px;color:var(--text3)">${t('reste.assur_non_payee')}</div>`
         : `${echapper(libelleEncaissement(r.orig, sports))}<div style="font-size:11px;color:var(--text3)">${t('reste.paye_le')} ${dateFr(r.orig.date_paiement)}</div>`}</td>
       <td style="text-align:end;white-space:nowrap">${fmt(r.du)}</td>
