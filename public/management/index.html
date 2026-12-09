@@ -3163,7 +3163,9 @@ const HEURE_MAROC = 'UTC';
 const dansCaisse = m => !!m && m === thisMonth();
 // Mois où l'argent d'un paiement est entré dans la caisse = mois de sa saisie (comme le Rapport journalier) :
 // un mois payé d'avance fin novembre compte en novembre, un retard saisi le 1er décembre compte en décembre.
-// Si la saisie est à plus d'un mois de la date du paiement (anciens paiements importés), on garde la date du paiement.
+// Une période qui commence plus tard (payée d'avance, ex. mars 2027 payé en décembre) compte au mois de la saisie :
+// l'argent est déjà dans la caisse. Seule une saisie faite plus d'un mois APRÈS la date du paiement
+// (anciens paiements importés) garde la date du paiement.
 // created_at est en UTC = heure du Maroc (GMT).
 function moisEncaissement(x) {
   const mp = String(x.date_paiement || '').slice(0, 7);
@@ -3171,7 +3173,7 @@ function moisEncaissement(x) {
   const ms = new Date(x.created_at).toISOString().slice(0, 7);
   if (!mp) return ms;
   const n = m => +m.slice(0, 4) * 12 + +m.slice(5, 7);
-  return Math.abs(n(ms) - n(mp)) > 1 ? mp : ms;
+  return n(ms) - n(mp) > 1 ? mp : ms;
 }
 // ── Diagnostic à distance : erreurs et problèmes réseau affichés à l'écran (capture à envoyer) ──
 let _errAffichee = 0;
