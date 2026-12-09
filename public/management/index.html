@@ -11315,7 +11315,7 @@ async function ouvrirRecu(paiementIds) {
   const client = groupe ? (groupe.payeurClient ? { ...groupe.payeurClient } : { prenom: groupe.payeur, nom: '' }) : (p0.clients || {});
   let doc;
   let infoReste = null;
-  if (!groupe) { try { infoReste = await infoRestesRecu(paies); } catch (_) {} }
+  try { infoReste = await infoRestesRecu(paies); } catch (_) {}   // aussi pour une facture groupée (famille)
   try { doc = await genererRecuPdf(paies, client, encaissePar, infoReste, groupe); }
   catch (e) { console.error(e); showToast(t('recu.pdf_ko'), 'e'); return; }
 
