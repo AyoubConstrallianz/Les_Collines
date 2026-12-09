@@ -3865,6 +3865,7 @@ const I18N = {
     'paie.suite_retard': '%n jour(s) de retard',
     'paie.suite_auj':    'Commencer aujourd\'hui',
     'paie.suite_reprendre': 'Reprendre au %d',
+    'paie.suspendu':     'Abonnement suspendu : %n jours sans paiement depuis la fin le %d. La nouvelle période commence à la date du paiement',
     "fin.btn_tous": "Tous les mois",
     "fin.tous_mois": "Tous les mois (passés et à venir)",
     "fin.depenses": "Total dépenses",
@@ -5549,6 +5550,7 @@ const I18N = {
     'paie.suite_retard': '%n يوم تأخير',
     'paie.suite_auj':    'البدء اليوم',
     'paie.suite_reprendre': 'الاستئناف من %d',
+    'paie.suspendu':     'اشتراك موقوف: %n يوما بدون أداء منذ انتهائه في %d. تبدأ الفترة الجديدة من تاريخ الأداء',
     "fin.btn_tous": "كل الأشهر",
     "fin.tous_mois": "كل الأشهر (الماضية والقادمة)",
     "fin.depenses": "إجمالي المصاريف",
@@ -8414,7 +8416,9 @@ function selectClient(c) {
 
 // ── Un abonnement reprend à la fin de la dernière période payée ──
 // ex. mensualité du 01/10 au 31/10 → la suivante commence le 01/11, même payée le 03/11 (date modifiable)
-let _paieSuite = null; // { client_id, fin, debut }
+// Plus de 29 jours sans paiement : l'abonnement est considéré suspendu, la nouvelle période commence à la date du paiement
+const SUSPENSION_JOURS = 29;
+let _paieSuite = null; // { client_id, fin, debut, retard, suspendu }
 async function chargerSuitePeriode(c) {
   const { data } = await sb.from('paiements').select('date_paiement,type')
     .eq('client_id', c.id).in('type', TYPES_PERIODIQUES);
@@ -8424,7 +8428,8 @@ async function chargerSuitePeriode(c) {
   (data || []).forEach(p => { const f = finCouverture(p.date_paiement, p.type); if (f && (!fin || f > fin)) fin = f; });
   if (!fin) return;
   const [y, m, d] = fin.split('-').map(Number);
-  _paieSuite = { client_id: c.id, fin, debut: isoLocal(new Date(y, m - 1, d + 1)) };
+  const retard = fin < today() ? joursRetard({ finPassee: fin }) : 0;
+  _paieSuite = { client_id: c.id, fin, debut: isoLocal(new Date(y, m - 1, d + 1)), retard, suspendu: retard > SUSPENSION_JOURS };
   appliquerDateSuite();
 }
 // Date proposée selon le type : suite de la période pour un abonnement, aujourd'hui sinon
@@ -8432,8 +8437,8 @@ function appliquerDateSuite() {
   const el = document.getElementById('p-date');
   if (el.dataset.manuel === '1' || !document.getElementById('p-client').value) return;
   const suite = _paieSuite?.client_id === document.getElementById('p-client').value ? _paieSuite : null;
-  const v = DUREE_ABONNEMENT[document.getElementById('p-type').value] && suite ? suite.debut : today();
-  if (el.value === v) return;
+  const v = DUREE_ABONNEMENT[document.getElementById('p-type').value] && suite && !suite.suspendu ? suite.debut : today();
+  if (el.value === v) { if (suite) updatePeriodeDetail(); return; }   // affiche quand même le rappel (suite ou suspension)
   el.value = v;
   updatePeriodeDetail();
   updateFraisInfo(window._paieClientCourant);
@@ -8572,10 +8577,13 @@ function ligneSuitePeriode(dateVal) {
   const s = _paieSuite;
   if (!s || s.client_id !== document.getElementById('p-client').value) return '';
   const btn = (v, txt) => `<button type="button" class="btn btn-sm" style="margin-left:6px;font-size:11px;padding:2px 8px" onclick="choisirDatePaiement('${v}')">${txt}</button>`;
-  const retard = joursRetard({ finPassee: s.debut }, today());
+  const retard = s.retard || 0;   // jours depuis la fin de la dernière période (comme les alertes)
   const auj = today();
   let html;
-  if (dateVal === s.debut) {
+  if (s.suspendu && dateVal !== s.debut) {
+    html = `<strong style="color:var(--amber,#f59e0b)">${t('paie.suspendu').replace('%n', s.retard).replace('%d', dateFr(s.fin))}</strong>`
+      + btn(s.debut, t('paie.suite_reprendre').replace('%d', dateFr(s.debut)));
+  } else if (dateVal === s.debut) {
     html = t('paie.suite').replace('%d', dateFr(s.fin))
       + (retard > 0 ? ` · <strong style="color:var(--amber,#f59e0b)">${t('paie.suite_retard').replace('%n', retard)}</strong>` : '')
       + (s.debut < auj ? btn(auj, t('paie.suite_auj')) : '');
