@@ -1107,27 +1107,27 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
 
         <!-- Sélecteur de mois -->
         <div class="toolbar">
-          <label style="font-size:13px;color:var(--text2);font-weight:500" data-i18n="db.mois">Mois affiché :</label>
-          <select id="db-mois" style="width:auto;font-size:13px;padding:6px 12px" onchange="loadDashboard()"><option value="" data-i18n="fin.tous_mois">Tous les mois (passés et à venir)</option></select>
-          <button class="btn btn-sm" onclick="dbChoisirMois(thisMonth())" data-i18n="db.cemois">Ce mois</button>
-          <button class="btn btn-sm" onclick="dbChoisirMois('')" data-i18n="fin.btn_tous">Tous les mois</button>
+          <label class="db-admin" style="font-size:13px;color:var(--text2);font-weight:500" data-i18n="db.mois">Mois affiché :</label>
+          <select id="db-mois" class="db-admin" style="width:auto;font-size:13px;padding:6px 12px" onchange="loadDashboard()"><option value="" data-i18n="fin.tous_mois">Tous les mois (passés et à venir)</option></select>
+          <button class="btn btn-sm db-admin" onclick="dbChoisirMois(thisMonth())" data-i18n="db.cemois">Ce mois</button>
+          <button class="btn btn-sm db-admin" onclick="dbChoisirMois('')" data-i18n="fin.btn_tous">Tous les mois</button>
           <button class="btn btn-sm" onclick="imprimerFicheInscription()" style="margin-inline-start:auto" data-i18n="fi.btn">🖨️ Fiche d'inscription</button>
           <button class="btn btn-sm btn-p" onclick="ouvrirDevis()" data-i18n="dv.btn">📝 Faire un devis</button>
         </div>
         <div id="db-assur-alert" class="al al-e" style="display:none;margin-bottom:1rem;cursor:pointer" onclick="nav('clients',document.querySelector('.nav[data-page=clients]'))"></div>
 
         <!-- Stats principales -->
-        <div class="sg" style="grid-template-columns:repeat(6,minmax(0,1fr))">
+        <div class="sg" id="db-stats" style="grid-template-columns:repeat(6,minmax(0,1fr))">
           <div class="sc" style="cursor:pointer" onclick="nav('clients',document.querySelector('.nav[data-page=clients]'))"><div class="sc-label" data-i18n="db.clients_actifs">Clients actifs</div><div class="sc-val" id="db-nc">—</div><div class="sc-sub" id="db-nc-sub"></div></div>
-          <div class="sc"><div class="sc-label" data-i18n="fin.recettes">Recettes</div><div class="sc-val" id="db-rm" style="color:var(--green-text)">—</div><div class="sc-sub db-fin-per"></div></div>
-          <div class="sc"><div class="sc-label" data-i18n="fin.depenses_col">Dépenses</div><div class="sc-val" id="db-cm" style="color:var(--red-text)">—</div><div class="sc-sub" data-i18n="fin.depenses_sub">Charges + salaires</div></div>
-          <div class="sc"><div class="sc-label" data-i18n="fin.solde_tous">Solde (tous modes)</div><div class="sc-val" id="db-sol">—</div><div class="sc-sub" data-i18n="fin.solde_sub">Recettes − dépenses</div></div>
+          <div class="sc db-admin"><div class="sc-label" data-i18n="fin.recettes">Recettes</div><div class="sc-val" id="db-rm" style="color:var(--green-text)">—</div><div class="sc-sub db-fin-per"></div></div>
+          <div class="sc db-admin"><div class="sc-label" data-i18n="fin.depenses_col">Dépenses</div><div class="sc-val" id="db-cm" style="color:var(--red-text)">—</div><div class="sc-sub" data-i18n="fin.depenses_sub">Charges + salaires</div></div>
+          <div class="sc db-admin"><div class="sc-label" data-i18n="fin.solde_tous">Solde (tous modes)</div><div class="sc-val" id="db-sol">—</div><div class="sc-sub" data-i18n="fin.solde_sub">Recettes − dépenses</div></div>
           <div class="sc" style="cursor:pointer;border:1px solid var(--blue)" onclick="openRapportJour()" title="Voir le rapport journalier"><div class="sc-label" data-i18n="db.solde_jour">Solde du jour</div><div class="sc-val" id="db-sj">—</div><div class="sc-sub" id="db-sj-sub"></div></div>
-          <div class="sc" style="border:1px solid var(--green);"><div class="sc-label" data-i18n="fin.caisse_tous">Caisse réelle (tous modes)</div><div class="sc-val" id="db-caisse">—</div><div class="sc-sub" id="db-caisse-sub"></div></div>
+          <div class="sc db-admin" style="border:1px solid var(--green);"><div class="sc-label" data-i18n="fin.caisse_tous">Caisse réelle (tous modes)</div><div class="sc-val" id="db-caisse">—</div><div class="sc-sub" id="db-caisse-sub"></div></div>
         </div>
 
         <!-- Recettes et dépenses de tous les mois -->
-        <div class="card" style="margin-bottom:1.25rem">
+        <div class="card db-admin" style="margin-bottom:1.25rem">
           <div class="ct" data-i18n="fin.titre_mois">Recettes et dépenses par mois</div>
           <p style="font-size:11px;color:var(--text3);margin-bottom:10px" data-i18n="fin.note">Recettes = tous les encaissements (tous modes) + boutique, comptés au mois où ils ont été saisis (comme le Rapport journalier) : un mois payé d'avance compte le mois où l'argent est reçu. Cliquez sur un mois pour voir son détail. Caisse réelle = entrées − sorties du mois en cours (charges, salaires, versements / avances des associés).</p>
           <div style="overflow-x:auto"><table id="db-fin-table"></table></div>
@@ -1135,17 +1135,17 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
         </div>
 
         <!-- Stats secondaires -->
-        <div class="sg" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1.25rem">
+        <div class="sg" id="db-stats2" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1.25rem">
           <div class="sc" style="border-left:3px solid var(--red);border-radius:0 var(--r) var(--r) 0;cursor:pointer" onclick="nav('clients',document.querySelector('.nav[data-page=clients]'))">
             <div class="sc-label" style="color:var(--red-text)" data-i18n="db.impayes">Impayés ce mois</div>
             <div class="sc-val" id="db-impayes" style="color:var(--red)">—</div>
             <div class="sc-sub" data-i18n="db.impayes_sub">Cliquer pour voir la liste</div>
           </div>
-          <div class="sc" style="cursor:pointer" onclick="nav('paiements',document.querySelector('.nav[data-page=paiements]'))">
+          <div class="sc db-admin" style="cursor:pointer" onclick="nav('paiements',document.querySelector('.nav[data-page=paiements]'))">
             <div class="sc-label" data-i18n="db.rec_annee">Recettes cette année</div>
             <div class="sc-val" id="db-rec-annee">—</div>
           </div>
-          <div class="sc" style="cursor:pointer" onclick="nav('coaches',document.querySelector('.nav[data-page=coaches]'))">
+          <div class="sc db-admin" style="cursor:pointer" onclick="nav('coaches',document.querySelector('.nav[data-page=coaches]'))">
             <div class="sc-label" data-i18n="db.salaires_mois">Salaires du mois</div>
             <div class="sc-val" id="db-sal-mois">—</div>
           </div>
@@ -1164,7 +1164,7 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
           </div>
         </div>
 
-        <div class="g2">
+        <div class="g2 db-admin">
           <div class="card">
             <div class="ct" data-i18n="db.rec_6mois">Recettes des 6 derniers mois</div>
             <div id="db-recettes-chart"></div>
@@ -3379,6 +3379,8 @@ async function initApp(authUser) {
   clearInterval(window._vaTimer);
   if (ME.role === 'super_admin') { majCompteurValidations(); window._vaTimer = setInterval(majCompteurValidations, 60000); }
   if (!window._vaVisible) { window._vaVisible = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && ME) majCompteurValidations(); }); }
+
+  appliquerVueDashboard();
 
   // UI
   document.getElementById('login-screen').style.display = 'none';
@@ -8640,6 +8642,15 @@ function _sortIcon(col) {
   return _clientSort.dir === 'asc' ? '<span style="color:var(--blue);font-size:10px">▲</span>' : '<span style="color:var(--blue);font-size:10px">▼</span>';
 }
 
+// Tableau de bord : les chiffres d'argent (recettes, dépenses, caisse…) seulement pour le Super Admin ;
+// les autres utilisateurs voient le nombre de clients actifs et le solde du jour
+function appliquerVueDashboard() {
+  const admin = ME?.role === 'super_admin';
+  document.querySelectorAll('#page-dashboard .db-admin').forEach(el => { el.style.display = admin ? '' : 'none'; });
+  const g1 = document.getElementById('db-stats'), g2 = document.getElementById('db-stats2');
+  if (g1) g1.style.gridTemplateColumns = admin ? 'repeat(6,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))';
+  if (g2) g2.style.gridTemplateColumns = admin ? 'repeat(3,minmax(0,1fr))' : 'minmax(0,1fr)';
+}
 const peutValiderClients = () => ME?.role === 'super_admin' || ME?.role === 'gerant';
 
 async function validerClient(id) { return validerClients([id]); }
