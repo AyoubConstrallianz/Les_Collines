@@ -5257,6 +5257,7 @@ const I18N = {
     'planning.modifier_titre': 'Modifier la séance',
     'planning.enregistrer_modif': 'Enregistrer les modifications',
     'planning.modifiee':     'Séance modifiée',
+    'planning.pas_droit':    "Votre compte n'a pas le droit « Écrire » sur Planning. Demandez au Super Admin : Utilisateurs → Modifier → Planning → Écrire.",
     'planning.sql_58':       "La séance n'a pas été modifiée : exécutez une fois le script SQL 58 dans Supabase (droit de modification du planning).",
     'planning.coaches':      'Coach(es) assigné(s)',
     'planning.coaches_hint': 'Ctrl+clic pour sélectionner plusieurs',
@@ -6817,6 +6818,7 @@ const I18N = {
     'planning.modifier_titre': 'تعديل الحصة',
     'planning.enregistrer_modif': 'حفظ التعديلات',
     'planning.modifiee':     'تم تعديل الحصة',
+    'planning.pas_droit':    'حسابك لا يملك صلاحية « الكتابة » في البرنامج. اطلب من المسؤول العام : المستخدمون ← تعديل ← البرنامج ← كتابة.',
     'planning.sql_58':       'لم يتم تعديل الحصة : نفذ مرة واحدة السكريبت 58 في Supabase (صلاحية تعديل البرنامج).',
     'planning.coaches':      'المدرب(ون) المعينون',
     'planning.coaches_hint': 'Ctrl+نقر لتحديد عدة مدربين',
@@ -12934,8 +12936,10 @@ async function loadPlanning() {
   if (!_plan.vue) _plan.vue = window.innerWidth < 769 ? 'liste' : 'semaine';
   if (!_plan.jour) _plan.jour = PLAN_JOURS[indexAujourdhui()];
   renderPlanning();
-  const form = document.querySelector('#page-planning .card:first-child');
-  if (form) form.style.display = PERMS.planning?.ecrire ? 'block' : 'none';
+  // Ajout de séance : seulement avec le droit « Écrire » sur Planning (sinon la base refuse)
+  const peutEcrire = !!PERMS.planning?.ecrire;
+  document.getElementById('pl-add-btn').style.display = peutEcrire && document.getElementById('pl-form-card').style.display === 'none' ? '' : 'none';
+  if (!peutEcrire) document.getElementById('pl-form-card').style.display = 'none';
 }
 
 function changerVuePlanning(v) { _plan.vue = v; renderPlanning(); }
@@ -16693,7 +16697,7 @@ async function savePlanning() {
     if (!maj || !maj.length) { showToast(t('planning.sql_58'), 'e'); return; }
     if (jours.length > 1) {
       const { error: e2 } = await sb.from('planning').insert(jours.slice(1).map(jour => ({ ...base, jour })));
-      if (e2) { showToast(e2.message, 'e'); return; }
+      if (e2) { showToast(/row-level security/i.test(e2.message) ? t('planning.pas_droit') : e2.message, 'e'); return; }
     }
     await logAudit('UPDATE', 'planning', `${base.sport} ${base.heure_debut}-${base.heure_fin} : ${jours.join(', ')}`);
     showToast(t('planning.modifiee'), 's');
@@ -16704,7 +16708,7 @@ async function savePlanning() {
   }
   // Une séance par jour coché, même plage horaire
   const { error } = await sb.from('planning').insert(jours.map(jour => ({ ...base, jour })));
-  if (error) { showToast(error.message,'e'); return; }
+  if (error) { showToast(/row-level security/i.test(error.message) ? t('planning.pas_droit') : error.message, 'e'); return; }
   await logAudit('CREATE','planning',`${base.sport} ${base.heure_debut}-${base.heure_fin} : ${jours.join(', ')}`);
   showToast(jours.length > 1 ? t('planning.added_n').replace('%n', jours.length) : t('planning.added'),'s');
   cocherJours([]);
@@ -16732,6 +16736,7 @@ function modifierSeance(id) {
 }
 
 function basculerFormPlanning(ouvrir) {
+  if (ouvrir !== false && !PERMS.planning?.ecrire) { showToast(t('planning.pas_droit'), 'e'); return; }
   const c = document.getElementById('pl-form-card');
   const o = typeof ouvrir === 'boolean' ? ouvrir : c.style.display === 'none';
   if (!o || (o && c.style.display === 'none' && !document.getElementById('pl-id').value)) {
