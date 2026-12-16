@@ -2863,13 +2863,13 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
           <button class="btn" onclick="openRapportJour()"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" style="vertical-align:-2px"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> <span data-i18n="rj.btn">Rapport journalier</span></button>
         </div>
         <div class="sg">
-          <div class="sc"><div class="sc-label" data-i18n="stats.total_clients">Total clients</div><div class="sc-val" id="st-tc">—</div></div>
+          <div class="sc"><div class="sc-label" data-i18n="stats.total_clients">Clients actifs</div><div class="sc-val" id="st-tc">—</div></div>
           <div class="sc"><div class="sc-label" data-i18n="stats.total_recettes">Total recettes</div><div class="sc-val" id="st-tr">—</div></div>
           <div class="sc"><div class="sc-label" data-i18n="stats.total_charges">Total charges</div><div class="sc-val" id="st-tch">—</div></div>
           <div class="sc"><div class="sc-label" data-i18n="stats.benefice_net">Bénéfice net</div><div class="sc-val" id="st-bn">—</div></div>
         </div>
         <div class="g2">
-          <div class="card"><div class="ct" data-i18n="stats.clients_sport">Clients par sport</div><div id="st-sports"></div></div>
+          <div class="card"><div class="ct" data-i18n="stats.clients_sport">Clients actifs par sport</div><div id="st-sports"></div></div>
           <div class="card"><div class="ct" data-i18n="stats.recettes_mois">Recettes par mois</div><div id="st-mois"></div></div>
         </div>
         <div class="card" style="margin-bottom:1rem">
@@ -4834,11 +4834,11 @@ const I18N = {
     // Stats
     'stats.title':       'Statistiques & Rapports',
     'stats.subtitle':    'Analysez les performances financières et sportives',
-    'stats.total_clients':'Total clients',
+    'stats.total_clients':'Clients actifs',
     'stats.total_recettes':'Total recettes',
     'stats.total_charges':'Total charges',
     'stats.benefice_net':'Bénéfice net',
-    'stats.clients_sport':'Clients par sport',
+    'stats.clients_sport':'Clients actifs par sport',
     'stats.recettes_mois':'Recettes par mois',
     'stats.retards':     'Clients en retard de paiement',
     'stats.recap_title': 'CA par sport et par mois',
@@ -6451,11 +6451,11 @@ const I18N = {
     // Stats
     'stats.title':      'الإحصاءات والتقارير',
     'stats.subtitle':   'تحليل الأداء المالي والرياضي',
-    'stats.total_clients':'إجمالي الزبناء',
+    'stats.total_clients':'الزبناء النشطون',
     'stats.total_recettes':'إجمالي الإيرادات',
     'stats.total_charges':'إجمالي المصاريف',
     'stats.benefice_net':'الربح الصافي',
-    'stats.clients_sport':'الزبناء حسب الرياضة',
+    'stats.clients_sport':'الزبناء النشطون حسب الرياضة',
     'stats.recettes_mois':'الإيرادات حسب الشهر',
     'stats.retards':    'الزبناء المتأخرون في الدفع',
     'stats.recap_title':'رقم المعاملات حسب الرياضة والشهر',
@@ -16765,11 +16765,11 @@ async function delPlanning(id) {
 async function loadStats() {
   const year = new Date().getFullYear();
   const [{ count: tc }, { data: paie }, { data: charges }, { data: sal }, { data: clients }] = await Promise.all([
-    sb.from('clients').select('*',{count:'exact',head:true}),
+    sb.from('clients').select('*',{count:'exact',head:true}).eq('statut','Actif'),   // adhérents actifs seulement
     fetchAllRows(() => sb.from('paiements').select('montant,date_paiement').order('id')),
     fetchAllRows(() => sb.from('charges').select('montant,date_charge').order('id')),
     fetchAllRows(() => sb.from('salaires_paie').select('montant').order('id')),
-    sb.from('clients').select('sport,statut')
+    sb.from('clients').select('sport,sports,statut').eq('statut','Actif')
   ]);
 
   const tr   = (paie||[]).reduce((a,p)=>a+parseFloat(p.montant||0),0);
