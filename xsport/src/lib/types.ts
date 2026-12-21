@@ -13,6 +13,8 @@ export interface Abonnement {
   fin: string | null;
   jours_restants: number | null;
   statut: StatutAbonnement;
+  /** Jours d'accès aux portes après la fin (réglage Accès & Portes, script 79) ; absent avant le script 79 = 5 */
+  grace_jours?: number;
   historique: { type: string; debut: string; fin: string | null }[];
 }
 

@@ -1590,7 +1590,17 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
               <thead><tr><th data-i18n="ac.discipline">Discipline</th><th data-i18n="sports.lbl_coach">Coach</th><th data-i18n="ac.porte">Porte</th><th data-i18n="ac.h_col">Horaires</th></tr></thead>
               <tbody id="ac-sports-tb"></tbody>
             </table></div>
-            <p style="font-size:11px;color:var(--text3);margin-top:8px" data-i18n="ac.disciplines_aide">Un client à jour de son abonnement entre par la porte de chacune de ses disciplines (et encore 5 jours après la fin de son abonnement). Une discipline sans porte ne donne accès à aucune porte.</p>
+            <p style="font-size:11px;color:var(--text3);margin-top:8px" data-i18n="ac.disciplines_aide">Un client à jour de son abonnement entre par la porte de chacune de ses disciplines (et encore pendant le délai de grâce ci-dessous après la fin de son abonnement). Une discipline sans porte ne donne accès à aucune porte.</p>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px">
+              <div style="font-weight:600;margin-bottom:6px" data-i18n="ac.g_titre">Fin d'abonnement (délai de grâce)</div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <span data-i18n="ac.g_avant">Le client garde l'accès aux portes</span>
+                <input id="ac-g-jours" type="number" min="0" max="60" style="width:64px;padding:4px 6px">
+                <span data-i18n="ac.g_apres">jours après la fin de son abonnement.</span>
+                <button class="btn btn-sm btn-p ac-ecrire" onclick="enregistrerGraceAcces()" data-i18n="common.enregistrer">Enregistrer</button>
+              </div>
+              <p style="font-size:11px;color:var(--text3);margin-top:6px" data-i18n="ac.g_aide">0 = l'accès s'arrête le lendemain de la fin de l'abonnement. Un client « Suspendu » n'entre jamais. Le changement est envoyé aux appareils dans les minutes qui suivent.</p>
+            </div>
             <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px">
               <div style="font-weight:600;margin-bottom:6px" data-i18n="ac.h_titre">Horaires des séances (onglet Planning)</div>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -3511,7 +3521,14 @@ const I18N = {
     'ac.h_ok':           "Délais enregistrés : appliqués aux portes dans la minute.",
     'ac.h_invalide':     'Délais invalides (entre 0 et 180 minutes).',
     'ac.sql_50':         "Fonction non installée : exécutez le script supabase/50_acces_horaires_seances.sql dans Supabase (SQL Editor → New query → Run), puis Ctrl+F5.",
-    'ac.disciplines_aide':'Un client à jour de son abonnement entre par la porte de chacune de ses disciplines (et encore 5 jours après la fin de son abonnement). Une discipline sans porte ne donne accès à aucune porte.',
+    'ac.disciplines_aide':'Un client à jour de son abonnement entre par la porte de chacune de ses disciplines (et encore pendant le délai de grâce ci-dessous après la fin de son abonnement). Une discipline sans porte ne donne accès à aucune porte.',
+    'ac.g_titre':        "Fin d'abonnement (délai de grâce)",
+    'ac.g_avant':        "Le client garde l'accès aux portes",
+    'ac.g_apres':        'jours après la fin de son abonnement.',
+    'ac.g_aide':         "0 = l'accès s'arrête le lendemain de la fin de l'abonnement. Un client « Suspendu » n'entre jamais. Le changement est envoyé aux appareils dans les minutes qui suivent.",
+    'ac.g_ok':           'Délai de grâce enregistré : %n jour(s). Envoyé aux portes dans les minutes qui suivent.',
+    'ac.g_invalide':     'Délai de grâce invalide (entre 0 et 60 jours).',
+    'ac.sql_79':         "Fonction non installée : exécutez le script supabase/79_acces_delai_grace_reglable.sql dans Supabase (SQL Editor → New query → Run), puis Ctrl+F5.",
     'ac.personnel':      'Personnel',
     'ac.num_acces':      "N° d'accès",
     'ac.visage':         'Visage',
@@ -12184,9 +12201,19 @@ function ecranPhoto(c) {
     : `<div class="ec-photo">${ini}</div>`;
 }
 // Situation d'abonnement d'un client : ligne colorée
-const GRACE_ACCES = 5;   // jours d'accès aux portes après la fin de l'abonnement (même valeur que le script 47)
+// Jours d'accès aux portes après la fin de l'abonnement : réglage d'Accès & Portes (script 79), relu toutes les 5 min
+let _graceAcces = { t: 0, jours: 5 };
+async function graceAcces() {
+  if (Date.now() - _graceAcces.t > 300000) {
+    const { data, error } = await sb.from('parametres').select('valeur').eq('cle', 'acces_delai_grace').maybeSingle();
+    const n = parseInt(data?.valeur, 10);
+    if (!error) _graceAcces = { t: Date.now(), jours: n >= 0 && n <= 60 ? n : 5 };
+  }
+  return _graceAcces.jours;
+}
 async function ecranSituation(clientId, paies) {
   if (!paies) ({ data: paies } = await sb.from('paiements').select('*').eq('client_id', clientId));
+  const GRACE_ACCES = await graceAcces();
   const auj = dateLocaleAuj(), s = situationAbonnements((paies || []).map(p => ({ ...p, client_id: clientId })), auj)[clientId];
   let ligne;
   if (s?.aJour) {
@@ -12195,7 +12222,7 @@ async function ecranSituation(clientId, paies) {
       : j <= 5 ? `<div class="ec-ligne ec-orange">${t('ec.finit').replace('%s', dateFr(s.fin)).replace('%n', j)}</div>`
       : `<div class="ec-ligne ec-vert">✓ ${t('ec.valable').replace('%s', dateFr(s.fin))}</div>`;
   } else {
-    // Délai de grâce : l'accès aux portes reste ouvert GRACE_ACCES jours après la fin (script 47)
+    // Délai de grâce : l'accès aux portes reste ouvert GRACE_ACCES jours après la fin (scripts 47 et 79)
     const jr = s?.finPassee ? Math.round((new Date(auj + 'T00:00') - new Date(s.finPassee + 'T00:00')) / 86400000) : null;
     if (jr != null && jr >= 0 && jr <= GRACE_ACCES) {
       const lim = new Date(s.finPassee + 'T00:00'); lim.setDate(lim.getDate() + GRACE_ACCES);
@@ -12345,7 +12372,7 @@ async function loadAcces() {
     fetchAllRows(() => sb.from('acces_visages').select('pin,cle').order('pin')),
     fetchAllRows(() => sb.from('acces_commandes').select('id,sn').is('termine_le', null).order('id')),
     sb.from('planning').select('sport,jour,heure_debut,heure_fin'),
-    sb.from('parametres').select('cle,valeur').in('cle', ['acces_avant_min', 'acces_fin_min'])
+    sb.from('parametres').select('cle,valeur').in('cle', ['acces_avant_min', 'acces_fin_min', 'acces_delai_grace'])
   ]);
   const al = document.getElementById('ac-alerte');
   if (app.error) {
@@ -12367,7 +12394,8 @@ async function loadAcces() {
   _ac.horairesOk = !par?.error && 'acces_avant_min' in prm;
   document.getElementById('ac-h-avant').value = prm.acces_avant_min ?? 15;
   document.getElementById('ac-h-fin').value = prm.acces_fin_min ?? 30;
-  ['ac-h-avant', 'ac-h-fin'].forEach(id => { document.getElementById(id).disabled = !PERMS.acces?.ecrire; });
+  document.getElementById('ac-g-jours').value = prm.acces_delai_grace ?? 5;
+  ['ac-h-avant', 'ac-h-fin', 'ac-g-jours'].forEach(id => { document.getElementById(id).disabled = !PERMS.acces?.ecrire; });
   exempleHorairesAcces();
   // Alertes : appareil sans porte, discipline sans porte
   const alertes = [];
@@ -12708,6 +12736,17 @@ async function enregistrerHorairesAcces() {
   if (error) { showToast(/acces_regler_horaires/.test(error.message) ? t('ac.sql_50') : error.message, 'e'); return; }
   await logAudit('UPDATE', 'parametres', `Accès : entrée ${avant} min avant la séance, jusqu'à ${fin} min avant la fin`);
   showToast(t('ac.h_ok'), 's');
+}
+
+async function enregistrerGraceAcces() {
+  const v = document.getElementById('ac-g-jours').value.trim(), jours = parseInt(v, 10);
+  if (!/^\d+$/.test(v) || !(jours >= 0 && jours <= 60)) { showToast(t('ac.g_invalide'), 'e'); return; }
+  const { error } = await sb.rpc('acces_regler_grace', { p_jours: jours });
+  if (error) { showToast(/acces_regler_grace/.test(error.message) ? t('ac.sql_79') : error.message, 'e'); return; }
+  if (_ac.prm) _ac.prm.acces_delai_grace = String(jours);
+  _graceAcces = { t: Date.now(), jours };
+  await logAudit('UPDATE', 'parametres', `Accès : délai de grâce après la fin de l'abonnement = ${jours} jour(s)`);
+  showToast(t('ac.g_ok').replace('%n', jours), 's');
 }
 
 async function changerPorteSport(id, val) {

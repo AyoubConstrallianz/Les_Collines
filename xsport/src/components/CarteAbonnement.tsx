@@ -30,7 +30,7 @@ export function CarteAbonnement({ abo, sports, lienDetail }: { abo: Abonnement; 
       </div>
     );
   } else if (abo.statut === 'grace' && abo.fin) {
-    pied = <p className="abo-texte">{t('abonnement.grace_texte', { date: formatDate(plusJours(abo.fin, 5), l) })}</p>;
+    pied = <p className="abo-texte">{t('abonnement.grace_texte', { date: formatDate(plusJours(abo.fin, abo.grace_jours ?? 5), l) })}</p>;
   } else if (abo.statut === 'expire') {
     pied = <p className="abo-texte">{abo.fin ? t('abonnement.fini_le', { date: formatDate(abo.fin, l) }) + '. ' : ''}{t('abonnement.expire_texte')}</p>;
   } else if (abo.statut === 'aucun') {
