@@ -1441,11 +1441,12 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
                 <div id="p-reste" class="p-reste">—</div>
               </div>
             </div>
-            <div class="fr">
+            <div class="fr" id="p-date-row">
               <div class="fg"><label data-i18n="paie.date">Date</label><input id="p-date" type="date" onchange="this.dataset.manuel='1';updatePeriodeDetail();updateFraisInfo(window._paieClientCourant)"></div>
             </div>
             <div id="p-frais-info" style="display:none;margin-bottom:10px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:12px"></div>
             <div id="p-sports-detail" style="display:none;margin-bottom:10px;padding:8px 12px;background:var(--bg3);border-radius:var(--r);font-size:12px;color:var(--text2)"></div>
+            <div id="p-par-sport" style="display:none;margin-bottom:10px"></div>
             <div id="p-periode-detail" style="display:none;margin-bottom:10px;padding:8px 12px;background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.15);border-radius:var(--r);font-size:12px;color:var(--blue-text)"></div>
             <!-- Mini calculatrice -->
             <div style="margin-bottom:10px">
@@ -4672,6 +4673,19 @@ const I18N = {
     'paie.mode':         'Mode',
     'paie.note':         'Note',
     'paie.mois_couverts':'Mois couverts',
+    'paie.tous_sports':"Tous les sports",
+    'ps.separement':"Payer chaque sport séparément (chaque sport a sa propre période)",
+    'ps.nouveau':"Nouveau sport : la période commence aujourd'hui",
+    'ps.suspendu':"Arrêté depuis le %d (plus de 29 jours) : reprise aujourd'hui",
+    'ps.suite_retard':"Suite de la période finie le %d (%n jours de retard)",
+    'ps.suite':"Suite de la période finie le %d",
+    'ps.aujourdhui':"Commencer aujourd'hui",
+    'ps.hint':"total des sports cochés",
+    'ps.aucun':"Cochez au moins un sport.",
+    'ps.partiel':"Par sport, le montant payé doit être le total (%s). Pour un paiement partiel, décochez « Payer chaque sport séparément ».",
+    'ps.chevauche':"%s est déjà payé sur cette période : la suite commence le %d.",
+    'ps.sql_80':"Exécutez d'abord le script SQL 80 (paiement par sport).",
+    'ps.ajoute':"Sport ajouté : %s. Encaisser maintenant ? (sa période commencera aujourd'hui)",
     'paie.doublon_warning':'Attention : certains mois ont été payés en double !',
     'paie.doublon_bloque':'Cette période est déjà couverte par un paiement existant.',
     'paie.doublon_suggest':'Le prochain paiement devrait commencer le :',
@@ -6289,6 +6303,19 @@ const I18N = {
     'paie.mode':        'طريقة الدفع',
     'paie.note':        'ملاحظة',
     'paie.mois_couverts':'الأشهر المغطاة',
+    'paie.tous_sports':"كل الرياضات",
+    'ps.separement':"أداء كل رياضة على حدة (لكل رياضة مدتها الخاصة)",
+    'ps.nouveau':"رياضة جديدة: تبدأ المدة اليوم",
+    'ps.suspendu':"متوقفة منذ %d (أكثر من 29 يوما): الاستئناف اليوم",
+    'ps.suite_retard':"تتمة المدة المنتهية في %d (تأخر %n يوم)",
+    'ps.suite':"تتمة المدة المنتهية في %d",
+    'ps.aujourdhui':"البدء اليوم",
+    'ps.hint':"مجموع الرياضات المختارة",
+    'ps.aucun':"اختر رياضة واحدة على الأقل.",
+    'ps.partiel':"عند الأداء حسب الرياضة، يجب أن يكون المبلغ المؤدى هو المجموع (%s). للأداء الجزئي، ألغِ «أداء كل رياضة على حدة».",
+    'ps.chevauche':"%s مؤداة مسبقا في هذه المدة: التتمة تبدأ في %d.",
+    'ps.sql_80':"نفّذ أولا سكريبت SQL رقم 80 (الأداء حسب الرياضة).",
+    'ps.ajoute':"تمت إضافة رياضة: %s. هل تريد التحصيل الآن؟ (تبدأ مدتها اليوم)",
     'paie.doublon_warning':'تنبيه: بعض الأشهر تم دفعها مرتين!',
     'paie.doublon_bloque':'هذه الفترة مغطاة بالفعل بدفعة سابقة.',
     'paie.doublon_suggest':'الدفعة التالية يجب أن تبدأ من :',
@@ -7543,7 +7570,7 @@ async function loadDashboard() {
     { data: sal }
   ] = await Promise.all([
     sb.from('clients').select('id,prenom,nom,sport,sports,date_inscription,statut,created_at').order('created_at',{ascending:false}),
-    fetchAllRows(() => sb.from('paiements').select('montant,date_paiement,client_id,type').order('id')),
+    fetchAllRows(() => sb.from('paiements').select('montant,date_paiement,client_id,type,sport').order('id')),
     sb.from('charges').select('montant,date_charge,categorie'),
     sb.from('salaires_paie').select('montant,mois')
   ]);
@@ -7569,7 +7596,7 @@ async function loadDashboard() {
   document.getElementById('db-sal-mois').textContent  = fmt(salMois);
 
   // ── Situation des abonnements aujourd'hui (période glissante) ──
-  const sitAbo = situationAbonnements(paie);
+  const sitAbo = situationAbonnements(paie, today(), allClients || []);
   const toutsClients = allClients||[];
 
   // ── Clients concernés par la règle (hors Suspendus) ──
@@ -7766,25 +7793,78 @@ function finCouverture(datePaie, type) {
   return d > dernierJour ? isoLocal(new Date(y, m - 1 + n, dernierJour)) : isoLocal(new Date(y, m - 1 + n, d - 1));
 }
 
+// ── Paiement par sport (script 80) : une ligne avec « sport » ne couvre que ce sport ;
+//    une ligne sans sport (toutes les lignes d'avant) couvre tous les sports du client ──
+const cleSport = s => String(s || '').trim().toLowerCase();
+const memeSport = (a, b) => cleSport(a) === cleSport(b);
+const sportsDuClient = c => (c?.sports?.length ? c.sports : (c?.sport ? [c.sport] : [])).filter(Boolean);
+// Cette ligne de paiement couvre-t-elle ce sport ?
+const couvreSport = (p, sport) => !p.sport || memeSport(p.sport, sport);
+
 // Situation de chaque client à une date : à jour ou non, fin de couverture, retard
-function situationAbonnements(paies, ref = today()) {
+// clients (facultatif) : sports actuels de chaque client. Un client qui paie ses sports séparément
+// est à jour si chacun de ses sports est couvert ; « fin » = la première fin à venir.
+// Sans aucune ligne par sport, le calcul est exactement celui d'avant.
+function situationAbonnements(paies, ref = today(), clients = null) {
   const sit = {};
+  const vide = () => ({ aJour: false, fin: null, finPassee: null });
+  const noter = (s, p, fin) => {
+    if (p.date_paiement <= ref && fin >= ref) { s.aJour = true; if (!s.fin || fin > s.fin) s.fin = fin; }
+    else if (fin < ref && (!s.finPassee || fin > s.finPassee)) s.finPassee = fin;
+  };
   (paies || []).forEach(p => {
     if (!p.client_id || !p.date_paiement) return;
     const s = sit[p.client_id] ??= { aJour: false, fin: null, finPassee: null, dernier: null };
     if (!s.dernier || p.date_paiement > s.dernier) s.dernier = p.date_paiement;
     const fin = finCouverture(p.date_paiement, p.type);
     if (!fin) return;
-    if (p.date_paiement <= ref && fin >= ref) { s.aJour = true; if (!s.fin || fin > s.fin) s.fin = fin; }
-    else if (fin < ref && (!s.finPassee || fin > s.finPassee)) s.finPassee = fin;
+    if (p.sport) { const x = (s.parSport ??= {})[cleSport(p.sport)] ??= { nom: p.sport, ...vide() }; noter(x, p, fin); }
+    else noter(s.tous ??= vide(), p, fin);
+  });
+  const sportsDe = {};
+  (Array.isArray(clients) ? clients : clients ? [clients] : []).forEach(c => { if (c?.id) sportsDe[c.id] = sportsDuClient(c); });
+  Object.entries(sit).forEach(([id, s]) => {
+    const T = s.tous || vide();
+    if (!s.parSport) { s.aJour = T.aJour; s.fin = T.fin; s.finPassee = T.finPassee; return; }
+    // Sports à vérifier : ceux du client s'il est connu, sinon ceux payés séparément
+    const noms = sportsDe[id]?.length ? sportsDe[id] : Object.values(s.parSport).map(x => x.nom);
+    s.detail = noms.map(nom => {
+      const x = s.parSport[cleSport(nom)] || vide();
+      const aJour = T.aJour || x.aJour;
+      const fins = [T.aJour && T.fin, x.aJour && x.fin].filter(Boolean).sort();
+      const passees = [T.finPassee, x.finPassee].filter(Boolean).sort();
+      return { nom, aJour, fin: aJour ? fins[fins.length - 1] : null, finPassee: passees[passees.length - 1] || null };
+    });
+    s.aJour = s.detail.every(d => d.aJour);
+    s.fin = s.aJour ? s.detail.map(d => d.fin).sort()[0] : null;
+    // En retard : depuis la fin du sport le plus en retard
+    const enRetard = s.detail.filter(d => !d.aJour);
+    s.finPassee = s.aJour ? [T.finPassee, ...Object.values(s.parSport).map(x => x.finPassee)].filter(Boolean).sort().pop() || null
+      : enRetard.map(d => d.finPassee).filter(Boolean).sort()[0] || null;
   });
   return sit;
 }
 
 // Un client est « en retard » s'il n'est couvert par aucun abonnement aujourd'hui
-// (assurance, inscription ou équipement seuls ne couvrent aucune période)
+// (assurance, inscription ou équipement seuls ne couvrent aucune période).
+// Sports payés séparément : en retard dès qu'un de ses sports n'est plus couvert.
 function estEnRetard(c, sit, ref = today()) {
-  return !sit[c.id]?.aJour;
+  const s = sit[c.id];
+  if (!s?.parSport) return !s?.aJour;
+  const T = s.tous;
+  return sportsDuClient(c).some(nom => !(T?.aJour || s.parSport[cleSport(nom)]?.aJour)) || (!sportsDuClient(c).length && !s.aJour);
+}
+
+// Lignes d'abonnement en doublon : même mois payé deux fois pour un même sport
+// (une ligne sans sport couvre tous les sports, donc elle se chevauche avec toutes les autres)
+function lignesEnDoublon(paies) {
+  const parMois = {}, ids = new Set();
+  (paies || []).forEach(p => moisCouvertsKeys(p.date_paiement, p.type).forEach(k => (parMois[k] ??= []).push(p)));
+  Object.values(parMois).forEach(l => {
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++)
+      if (!l[i].sport || !l[j].sport || memeSport(l[i].sport, l[j].sport)) { ids.add(l[i].id); ids.add(l[j].id); }
+  });
+  return ids;
 }
 
 // Libellé quand aucun abonnement n'a jamais été payé
@@ -7843,7 +7923,7 @@ const idsAttr = g => JSON.stringify(g.map(p => p.id)).replace(/"/g, "'");
 // (reste_de = ligne d'origine) réduisent le reste. Renvoie { idOrigine: { orig, du, paye, reste, complements } }
 // Même client, même type, même période (ex. deux lignes « Assurance 09/10/2026 » à payer 200 DH
 // dont une payée 50 DH) : c'est une seule dette, le reste est 200 − 50 = 150 et non 200 + 150.
-const cleReste = p => [p.client_id, p.type, moisCouvertsKeys(p.date_paiement, p.type).join(',') || p.date_paiement].join('|');
+const cleReste = p => [p.client_id, p.type, cleSport(p.sport), moisCouvertsKeys(p.date_paiement, p.type).join(',') || p.date_paiement].join('|');
 const ordreReste = (a, b) => (a.date_paiement || '').localeCompare(b.date_paiement || '') || (a.created_at || '').localeCompare(b.created_at || '') || String(a.id).localeCompare(String(b.id));
 function calculerRestes(paies) {
   const R = {};
@@ -8431,8 +8511,9 @@ function selectClient(c) {
   document.getElementById('p-date').value = today();
   document.getElementById('p-date').dataset.manuel = '';
   _paieSuite = null;
-  onPaiementTypeChange();
+  _paieParSport = null;
   window._paieClientCourant = c;
+  onPaiementTypeChange();
   updateFraisInfo(c);
   chargerSuitePeriode(c);
 }
@@ -8443,10 +8524,11 @@ function selectClient(c) {
 const SUSPENSION_JOURS = 29;
 let _paieSuite = null; // { client_id, fin, debut, retard, suspendu }
 async function chargerSuitePeriode(c) {
-  const { data } = await sb.from('paiements').select('date_paiement,type')
+  const { data } = await sb.from('paiements').select('date_paiement,type,sport')
     .eq('client_id', c.id).in('type', TYPES_PERIODIQUES);
   // Le client a pu changer pendant le chargement
   if (document.getElementById('p-client').value !== c.id) return;
+  preparerParSport(c, data || []);
   let fin = null;
   (data || []).forEach(p => { const f = finCouverture(p.date_paiement, p.type); if (f && (!fin || f > fin)) fin = f; });
   if (!fin) return;
@@ -8474,6 +8556,172 @@ function choisirDatePaiement(v) {
   updateFraisInfo(window._paieClientCourant);
 }
 
+// ════════════════════════════════════════════════════════════
+// PAIEMENT PAR SPORT (script 80) : chaque sport du client a sa propre période
+// ex. Musculation depuis le 14/11 + Boxe ajoutée le 25/12 : Musculation 14/12 → 13/01,
+// Boxe 25/12 → 24/01, un seul reçu. Chaque ligne est datée du début de sa période.
+// ════════════════════════════════════════════════════════════
+let _paieParSport = null; // { client_id, actif, choisi, lignes: [{ sport, debut, fin, etat, retard, coche, montant, touche }] }
+
+// Sports ajoutés à un client existant (fiche client) : leur période commence le jour de l'ajout
+const CLE_SPORTS_AJOUTES = 'collines_sports_ajoutes';
+function lireSportsAjoutes() {
+  try { return JSON.parse(localStorage.getItem(CLE_SPORTS_AJOUTES) || '{}') || {}; } catch (_) { return {}; }
+}
+function noterSportsAjoutes(clientId, sports) {
+  const tous = lireSportsAjoutes(), limite = ajouterJours(today(), -31);
+  Object.keys(tous).forEach(id => { Object.keys(tous[id]).forEach(k => { if (tous[id][k] < limite) delete tous[id][k]; }); if (!Object.keys(tous[id]).length) delete tous[id]; });
+  sports.forEach(sp => { (tous[clientId] ??= {})[cleSport(sp)] = today(); });
+  try { localStorage.setItem(CLE_SPORTS_AJOUTES, JSON.stringify(tous)); } catch (_) {}
+}
+function oublierSportsAjoutes(clientId, sports) {
+  const tous = lireSportsAjoutes();
+  if (!tous[clientId]) return;
+  sports.forEach(sp => delete tous[clientId][cleSport(sp)]);
+  if (!Object.keys(tous[clientId]).length) delete tous[clientId];
+  try { localStorage.setItem(CLE_SPORTS_AJOUTES, JSON.stringify(tous)); } catch (_) {}
+}
+
+// Début proposé pour chaque sport : suite de la dernière période de ce sport
+// (une ligne sans sport compte pour tous) ; sport nouveau ou arrêté depuis plus de 29 jours : aujourd'hui
+function suitesParSport(c, paies) {
+  const auj = today(), ajoutes = lireSportsAjoutes()[c.id] || {};
+  return sportsDuClient(c).map(sport => {
+    let fin = null, propre = false;
+    (paies || []).forEach(p => {
+      if (!couvreSport(p, sport)) return;
+      const f = finCouverture(p.date_paiement, p.type);
+      if (f && (!fin || f > fin)) fin = f;
+      if (p.sport) propre = true;
+    });
+    if (!fin || (ajoutes[cleSport(sport)] && !propre)) return { sport, fin: null, debut: auj, etat: 'nouveau' };
+    const debut = ajouterJours(fin, 1);
+    const retard = fin < auj ? joursRetard({ finPassee: fin }) : 0;
+    if (retard > SUSPENSION_JOURS) return { sport, fin, debut: auj, etat: 'suspendu', retard };
+    return { sport, fin, debut, etat: retard > 0 ? 'retard' : 'suite', retard };
+  });
+}
+
+// Chargé avec les paiements du client : mode « par sport » proposé si ses sports n'ont pas
+// la même date de reprise, ou s'il paie déjà ses sports séparément
+function preparerParSport(c, paies) {
+  const suites = suitesParSport(c, paies);
+  if (suites.length < 2) { _paieParSport = null; majParSport(); return; }
+  const differents = new Set(suites.map(x => x.debut)).size > 1;
+  const separes = (paies || []).some(p => p.sport);
+  _paieParSport = { client_id: c.id, actif: differents || separes, choisi: false,
+    lignes: suites.map(x => ({ ...x, coche: true, montant: 0, touche: false })) };
+  onPaiementTypeChange();
+}
+
+function parSportActif() {
+  const st = _paieParSport;
+  return !!(st && st.actif && st.client_id === document.getElementById('p-client').value
+    && DUREE_ABONNEMENT[document.getElementById('p-type').value]
+    && !(parseFloat(document.getElementById('p-client-search').dataset.perso) > 0));
+}
+
+function basculerParSport(on) {
+  if (!_paieParSport) return;
+  _paieParSport.actif = on; _paieParSport.choisi = true;
+  onPaiementTypeChange();
+}
+
+function majParSport() {
+  const box = document.getElementById('p-par-sport');
+  const st = _paieParSport, type = document.getElementById('p-type').value;
+  const possible = st && st.client_id === document.getElementById('p-client').value && DUREE_ABONNEMENT[type]
+    && !(parseFloat(document.getElementById('p-client-search').dataset.perso) > 0);
+  const on = parSportActif();
+  document.getElementById('p-date-row').style.display = on ? 'none' : '';
+  if (!possible) { box.style.display = 'none'; return; }
+  const bascule = `<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;margin-bottom:${on ? 8 : 0}px">
+      <input type="checkbox" ${on ? 'checked' : ''} onchange="basculerParSport(this.checked)" style="width:auto"> ${t('ps.separement')}</label>`;
+  if (!on) { box.innerHTML = `<div style="padding:8px 12px;border:1px dashed var(--border);border-radius:var(--r)">${bascule}</div>`; box.style.display = 'block'; return; }
+
+  const famille = document.getElementById('p-client-search').dataset.famille === '1';
+  st.lignes.forEach(l => { if (!l.touche) l.montant = tarifSport(SPORTS_CACHE.find(x => x.nom === l.sport), type, famille); });
+  const auj = today();
+  const etat = l => l.etat === 'nouveau' ? t('ps.nouveau')
+    : l.etat === 'suspendu' ? t('ps.suspendu').replace('%d', dateFr(l.fin))
+    : l.etat === 'retard' ? t('ps.suite_retard').replace('%d', dateFr(l.fin)).replace('%n', l.retard)
+    : t('ps.suite').replace('%d', dateFr(l.fin));
+  const lignes = st.lignes.map((l, i) => `
+    <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid rgba(59,130,246,.15);${l.coche ? '' : 'opacity:.5'}">
+      <input type="checkbox" ${l.coche ? 'checked' : ''} onchange="_paieParSport.lignes[${i}].coche=this.checked;majParSport()" style="width:auto">
+      <div style="font-weight:700;font-size:13px">${echapper(l.sport)}</div>
+      <div style="display:flex;align-items:center;gap:4px"><input type="number" min="0" value="${l.montant}" style="width:90px;font-weight:700" ${l.coche ? '' : 'disabled'}
+        oninput="_paieParSport.lignes[${i}].montant=parseFloat(this.value)||0;_paieParSport.lignes[${i}].touche=true;majTotalParSport()"> DH</div>
+      <span></span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px">
+        <input type="date" value="${l.debut}" ${l.coche ? '' : 'disabled'} style="width:auto;padding:3px 6px" onchange="_paieParSport.lignes[${i}].debut=this.value||'${l.debut}';majParSport()">
+        <span>→ <strong>${dateFr(finCouverture(l.debut, type))}</strong></span>
+        ${l.coche && l.debut !== auj ? `<button type="button" class="btn btn-sm" style="font-size:11px;padding:2px 8px" onclick="_paieParSport.lignes[${i}].debut='${auj}';majParSport()">${t('ps.aujourdhui')}</button>` : ''}
+      </div>
+      <span></span>
+      <div style="grid-column:2 / 4;font-size:11px;color:var(--text2)">↪ ${etat(l)}</div>
+    </div>`).join('');
+  box.innerHTML = `<div style="padding:8px 12px;background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.15);border-radius:var(--r)">${bascule}${lignes}</div>`;
+  box.style.display = 'block';
+  document.getElementById('p-sports-detail').style.display = 'none';
+  document.getElementById('p-periode-detail').style.display = 'none';
+  document.getElementById('p-montant-hint').textContent = `· ${t('ps.hint')}`;
+  majTotalParSport();
+}
+
+function majTotalParSport() {
+  const st = _paieParSport;
+  if (!st) return;
+  const total = st.lignes.filter(l => l.coche).reduce((a, l) => a + (parseFloat(l.montant) || 0), 0);
+  fixerAPayer(total);
+}
+
+async function savePaiementParSport() {
+  const st = _paieParSport;
+  const type = document.getElementById('p-type').value;
+  const client_id = document.getElementById('p-client').value;
+  const lignes = st.lignes.filter(l => l.coche);
+  if (!client_id || !lignes.length) { showToast(t('ps.aucun'), 'e'); return; }
+  if (lignes.some(l => !l.debut || isNaN(parseFloat(l.montant)) || l.montant < 0)) { showToast(t('paie.required'), 'e'); return; }
+  const total = lignes.reduce((a, l) => a + (parseFloat(l.montant) || 0), 0);
+  const paye = parseFloat(document.getElementById('p-montant').value);
+  // Paiement partiel non géré ici : décocher un sport, ou payer sans « chaque sport séparément »
+  if (isNaN(paye) || Math.abs(paye - total) > 0.001) { showToast(t('ps.partiel').replace('%s', fmt(total)), 'e'); return; }
+
+  // Chevauchement, sport par sport (une ligne sans sport couvre tous les sports)
+  const { data: exist, error: e1 } = await sb.from('paiements').select('date_paiement,type,sport')
+    .eq('client_id', client_id).in('type', TYPES_PERIODIQUES);
+  if (e1) { showToast(/sport/.test(e1.message) ? t('ps.sql_80') : e1.message, 'e'); return; }
+  for (const l of lignes) {
+    const fin = finCouverture(l.debut, type);
+    const conflit = (exist || []).filter(p => couvreSport(p, l.sport))
+      .map(p => ({ d: p.date_paiement, f: finCouverture(p.date_paiement, p.type) }))
+      .filter(x => x.f && l.debut <= x.f && fin >= x.d)
+      .sort((a, b) => b.f.localeCompare(a.f))[0];
+    if (conflit) { showToast(t('ps.chevauche').replace('%s', l.sport).replace('%d', dateFr(ajouterJours(conflit.f, 1))), 'e'); return; }
+  }
+
+  const btn = document.getElementById('btn-save-paie');
+  btn.disabled = true;
+  const base = { client_id, type, mode: document.getElementById('p-mode').value, note: document.getElementById('p-note').value, created_by: ME.id };
+  const res = await insererTransaction(lignes.map(l => ({ ...base, montant: parseFloat(l.montant) || 0, date_paiement: l.debut, sport: l.sport })));
+  btn.disabled = false;
+  if (res.error) { showToast(/sport/.test(res.error.message) ? t('ps.sql_80') : res.error.message, 'e'); return; }
+
+  // Un sport couvert aujourd'hui → le client repasse Actif (le tableau de bord vérifie ensuite tous ses sports)
+  const auj = today();
+  if (lignes.some(l => l.debut <= auj && finCouverture(l.debut, type) >= auj))
+    await sb.from('clients').update({ statut: 'Actif', updated_at: new Date().toISOString() }).eq('id', client_id);
+  oublierSportsAjoutes(client_id, lignes.map(l => l.sport));
+
+  await logAudit('CREATE', 'paiements', `${fmt(total)} — ${lignes.map(l => `${l.sport} ${dateFr(l.debut)}`).join(' + ')}`);
+  showToast(t('paie.saved'), 's');
+  closePaiementForm();
+  loadPaiements();
+  if (document.getElementById('page-clients').classList.contains('active')) loadImpayes();
+  if (res.ids?.length) { envoyerEcran({ type: 'paiement', ids: res.ids }); ouvrirRecu(res.ids); }
+}
+
 // Fermer le dropdown quand on clique ailleurs
 document.addEventListener('click', e => {
   if (!e.target.closest('#p-client-search') && !e.target.closest('#p-client-dropdown')) {
@@ -8493,6 +8741,7 @@ async function onPaiementTypeChange() {
 
   // Assurance : montant unique par saison, indépendant des sports
   if (type === 'Assurance') {
+    majParSport();
     await loadParametres();
     const m = montantAssurance();
     fixerAPayer(m || '');
@@ -8534,6 +8783,7 @@ async function onPaiementTypeChange() {
       detail.innerHTML = `${echapper(sports.join(', '))} : <strong style="color:var(--blue-text)">${fmt(total)}</strong> <span style="color:var(--text3)">(${t('clients.perso_badge')})</span>`;
       detail.style.display = 'block';
       updatePeriodeDetail();
+      majParSport();
       return;
     }
     const total = sports.reduce((a, s) => a + tarifSport(sportMap[s], type, famille), 0);
@@ -8561,13 +8811,14 @@ async function onPaiementTypeChange() {
     document.getElementById('p-sports-detail').style.display = 'none';
   }
   updatePeriodeDetail();
+  majParSport();
 }
 
 function updatePeriodeDetail() {
   const type = document.getElementById('p-type').value;
   const dateVal = document.getElementById('p-date').value;
   const el = document.getElementById('p-periode-detail');
-  if (!dateVal || !DUREE_ABONNEMENT[type]) {
+  if (!dateVal || !DUREE_ABONNEMENT[type] || parSportActif()) {
     el.style.display = 'none'; return;
   }
   const [yy, mm0, dd0] = dateVal.split('-').map(Number);
@@ -8884,6 +9135,14 @@ async function saveClient() {
   }
   window._ignorerDoublon = false;
 
+  // Client existant : sports ajoutés (leur période commencera le jour de l'ajout, voir paiement par sport)
+  let sportsAjoutes = [];
+  if (id) {
+    const { data: avant } = await sb.from('clients').select('sports,sport').eq('id', id).maybeSingle();
+    const anciens = sportsDuClient(avant);
+    if (avant) sportsAjoutes = sports.filter(sp => !anciens.some(a => memeSport(a, sp)));
+  }
+
   const { data: saved, error } = id
     ? await sb.from('clients').update(obj).eq('id', id).select().single()
     : await sb.from('clients').insert(obj).select().single();
@@ -8924,6 +9183,15 @@ async function saveClient() {
   closeClientForm(); loadClients(); loadImpayes();
   if (!id && saved && encaissement?.lignes.length) await encaisserInscription(saved, encaissement);
   else if (!id && saved) envoyerEcran({ type: 'client', id: saved.id, inscription: true });
+  // Sport ajouté à un client existant : on propose d'encaisser tout de suite (une ligne par sport)
+  if (id && saved && sportsAjoutes.length) {
+    noterSportsAjoutes(id, sportsAjoutes);
+    if (PERMS.paiements?.ecrire && saved.statut !== 'Suspendu' && confirm(t('ps.ajoute').replace('%s', sportsAjoutes.join(', ')))) {
+      await loadClientsForSelect('p-client');
+      openPaiementForm();
+      selectClient(_clientsForSelect.find(x => x.id === id) || saved);
+    }
+  }
 }
 
 // Lignes à encaisser (abonnement, inscription, assurance) : montant payé ; s'il est inférieur
@@ -9038,7 +9306,7 @@ async function showClientFiche(idx, event) {
   // Dernier paiement
   const dernierPaie = (paies && paies.length) ? paies[0].date_paiement : null;
   const moisCur = thisMonth();
-  const sitFiche = situationAbonnements((paies || []).map(p => ({ ...p, client_id: c.id })))[c.id];
+  const sitFiche = situationAbonnements((paies || []).map(p => ({ ...p, client_id: c.id })), today(), c)[c.id];
   const payeCeMois = !!sitFiche?.aJour;
 
   // Photo grande
@@ -9056,11 +9324,7 @@ async function showClientFiche(idx, event) {
   }
 
   // Encaissements du client (libellé, n° de reçu, actions)
-  const moisCount = {};
-  (paies||[]).forEach(p => {
-    moisCouvertsKeys(p.date_paiement, p.type).forEach(k => { moisCount[k] = (moisCount[k] || 0) + 1; });
-  });
-  const moisDoublons = new Set(Object.keys(moisCount).filter(k => moisCount[k] > 1));
+  const moisDoublons = lignesEnDoublon(paies);
   const paieHtml = renderEncaissementsClient(c, sports, paies || [], moisDoublons, idx);
   window._ficheReleve = { c, sports, paies: paies || [] };
   // Restes à payer du client (paiements partiels)
@@ -9083,6 +9347,7 @@ async function showClientFiche(idx, event) {
         ${payeCeMois
           ? '<div style="margin-top:4px"><span class="badge b-g" style="font-size:10px">'+t('abo.paye_jusqu')+' '+dateFr(sitFiche.fin)+'</span></div>'
           : '<div style="margin-top:4px"><span class="badge b-d" style="font-size:10px">'+t('clients.fiche_impaye')+'</span></div>'}
+        ${sitFiche?.detail ? sitFiche.detail.map(d => `<div style="margin-top:3px;font-size:10px;color:${d.aJour ? 'var(--green)' : 'var(--red)'}">${echapper(d.nom)} : ${d.aJour ? t('abo.paye_jusqu') + ' ' + dateFr(d.fin) : t('clients.fiche_impaye')}</div>`).join('') : ''}
       </div>
       <div style="flex:1;min-width:200px">
         <div style="font-size:18px;font-weight:700;margin-bottom:2px">${c.prenom} ${c.nom}</div>
@@ -9146,13 +9411,16 @@ async function showClientFiche(idx, event) {
 function libelleEncaissement(p, sports) {
   if (estRembourse(p)) return libelleEncaissement({ ...p, type: typeBase(p.type) }, sports) + ` (${t('rb.rembourse')})`;
   if (p.type === 'Remboursement') return t('rb.libelle');
+  if (p.sport) sports = [p.sport];
   const noms = LANG === 'ar' ? MOIS_AR : MOIS_LONG_FR;
   const typeLbl = ({ 'Mensualité': t('paie.t_mensualite'), 'Trimestriel': t('paie.t_trimestriel'), 'Semestriel': t('paie.t_semestriel'), 'Annuel': t('paie.t_annuel'),
     'Inscription': t('paie.frais_inscr'), 'Assurance': t('paie.frais_assur'), 'Équipement': t('paie.t_equipement') })[p.type] || p.type || '—';
   const keys = moisCouvertsKeys(p.date_paiement, p.type);
   const mois = k => { const [y, m] = k.split('-').map(Number); return noms[m - 1] + ' ' + y; };
   let lib = typeLbl;
-  if (keys.length) {
+  if (keys.length && p.sport) {
+    lib += ` ${p.sport} — ${dateFr(p.date_paiement)} → ${dateFr(finCouverture(p.date_paiement, p.type))}`;
+  } else if (keys.length) {
     lib += (sports.length ? ' ' + sports.join(', ') : '') + ' — '
       + (keys.length === 1 ? mois(keys[0]) : `${mois(keys[0])} → ${mois(keys[keys.length - 1])}`);
   } else if (p.type === 'Inscription' && sports.length) {
@@ -9181,7 +9449,7 @@ function renderEncaissementsClient(c, sports, paies, moisDoublons, idx) {
     const p = g[0];
     const totalG = g.reduce((a, x) => a + parseFloat(x.montant || 0), 0);
     const partie = x => {
-      const doublon = moisCouvertsKeys(x.date_paiement, x.type).some(k => moisDoublons.has(k));
+      const doublon = moisDoublons.has(x.id);
       const nx = noteSansRef(x.note);
       const note = nx && nx !== "Frais d'inscription" && !/^Assurance/.test(nx) ? ` <span style="font-size:11px;color:var(--text3)">(${echapper(nx)})</span>` : '';
       return `<div style="display:flex;justify-content:space-between;gap:10px;${doublon ? 'color:var(--red)' : ''}">
@@ -10057,10 +10325,10 @@ async function loadImpayes() {
 
   // Récupère tous les paiements
   const { data: paiements } = await fetchAllRows(() => sb.from('paiements')
-    .select('client_id,date_paiement,type').order('id'));
+    .select('client_id,date_paiement,type,sport').order('id'));
 
   // Impayés = aucun abonnement ne couvre aujourd'hui (période glissante), hors délai de grâce
-  const sit = situationAbonnements(paiements);
+  const sit = situationAbonnements(paiements, today(), clients || []);
   const latestPai = {};
   Object.entries(sit).forEach(([id, s]) => { latestPai[id] = s.dernier; });
   const impayes = (clients||[]).filter(c => estEnRetard(c, sit))
@@ -10931,9 +11199,13 @@ async function loadPaiements() {
         const p = g[0];
         const total = g.reduce((a, x) => a + parseFloat(x.montant || 0), 0);
         // Mois couverts : ligne d'abonnement de la transaction ; assurance : date de fin
-        const abo = g.find(x => moisCouvertsKeys(x.date_paiement, x.type).length);
+        const abos = g.filter(x => moisCouvertsKeys(x.date_paiement, x.type).length);
+        const abo = abos[0];
         let mcCell = '—';
-        if (abo) {
+        if (abo && abos.some(x => x.sport)) {
+          // Sports payés séparément : une période par sport
+          mcCell = abos.map(x => `<span style="font-size:10px">${echapper(x.sport || t('paie.tous_sports'))} : ${dateCourte(x.date_paiement)} → ${dateCourte(finCouverture(x.date_paiement, x.type))}</span>`).join('<br>');
+        } else if (abo) {
           const keys = moisCouvertsKeys(abo.date_paiement, abo.type);
           const [y, m, d] = abo.date_paiement.split('-').map(Number);
           const noms = LANG==='ar' ? MOIS_AR : MOIS_FR;
@@ -10978,6 +11250,9 @@ function openPaiementForm() {
   document.getElementById('p-date').value = '';
   document.getElementById('p-date').dataset.manuel = '';
   _paieSuite = null;
+  _paieParSport = null;
+  document.getElementById('p-par-sport').style.display = 'none';
+  document.getElementById('p-date-row').style.display = '';
   document.getElementById('p-overlap-alert')?.remove();
   document.getElementById('p-montant-hint').textContent = '';
   document.getElementById('p-sports-detail').style.display = 'none';
@@ -11033,6 +11308,7 @@ async function finPaiementNouveauClient() {
 }
 
 async function savePaiement() {
+  if (parSportActif()) return savePaiementParSport();
   const obj = {
     client_id:     document.getElementById('p-client').value,
     montant:       parseFloat(document.getElementById('p-montant').value),
@@ -11185,6 +11461,7 @@ async function chargerLogoRecu() {
 
 function periodeRecu(p) {
   if (p.type === 'Assurance') return `Du ${dateFr(p.date_paiement)} au ${dateFr(finAssurance(p.date_paiement))}`;
+  if (p.sport && DUREE_ABONNEMENT[p.type]) return `Du ${dateFr(p.date_paiement)} au ${dateFr(finCouverture(p.date_paiement, p.type))}`;
   const keys = moisCouvertsKeys(p.date_paiement, p.type);
   if (!keys.length) return '-';
   const nom = k => { const [y, m] = k.split('-').map(Number); return MOIS_LONG_FR[m - 1] + ' ' + y; };
@@ -11220,7 +11497,7 @@ async function genererRecuPdf(paies, client, encaissePar, infoReste = null, grou
   doc.setTextColor(...noir); doc.setFontSize(10);
   doc.text(`N° ${numero}`, W - M, 28, { align: 'right' });
   doc.setFont('helvetica', 'normal'); doc.setTextColor(...gris);
-  doc.text(`Date : ${fD(p0.date_paiement)}`, W - M, 33, { align: 'right' });
+  doc.text(`Date : ${fD(paies.some(p => p.sport) ? paies.map(p => p.date_paiement).filter(Boolean).sort().pop() : p0.date_paiement)}`, W - M, 33, { align: 'right' });
 
   doc.setDrawColor(...bleu); doc.setLineWidth(0.6); doc.line(M, 43, W - M, 43);
 
@@ -11256,7 +11533,7 @@ async function genererRecuPdf(paies, client, encaissePar, infoReste = null, grou
     const designation = p.type === 'Complément'
       ? `Reste à payer - ${DESIGNATIONS[ir?.orig.type] || ir?.orig.type || 'paiement'}` + (ir ? ` du ${fD(ir.orig.date_paiement)}` : '')
       : estRembourse(p) ? `${DESIGNATIONS[typeBase(p.type)] || typeBase(p.type)} (remboursé)`
-      : DESIGNATIONS[p.type] || p.type || 'Paiement';
+      : (DESIGNATIONS[p.type] || p.type || 'Paiement') + (p.sport ? ` - ${p.sport}` : '');
     const noteP = noteSansRef(p.note);
     const noteUtile = noteP && noteP !== designation && noteP !== "Frais d'inscription" && !/^Assurance/.test(noteP);
     const qui = groupe ? `${p.clients?.prenom || ''} ${p.clients?.nom || ''}`.trim() : '';
@@ -11592,7 +11869,7 @@ async function modifierTransaction(ids, idxFiche) {
   _peEdit = {
     origine, idxFiche, client: origine[0].clients || {}, partiel,
     lignes: origine.map(l => ({ id: l.id, type: l.type, montant: l.montant, du: parseFloat(l.montant_du) > 0 ? parseFloat(l.montant_du) : l.montant,
-      complements: dejaReste(l.id), date_paiement: l.date_paiement, note: l.note || '', retiree: false }))
+      complements: dejaReste(l.id), date_paiement: l.date_paiement, note: l.note || '', retiree: false, sport: l.sport || null }))
   };
   document.getElementById('pe-title').textContent = `${t('pe.title')}${origine[0].numero_recu ? ' ' + origine[0].numero_recu : ''}`;
   document.getElementById('pe-client').innerHTML = `<strong style="color:var(--text)">${_peEdit.client.prenom || ''} ${_peEdit.client.nom || ''}</strong>`;
@@ -11625,7 +11902,7 @@ function renderLignesModif() {
     // Une ligne nouvelle se retire toujours ; une existante, avec le droit de suppression et s'il en reste une autre
     const peutRetirer = !l.id || (canDel && (l.retiree || actives > 1));
     return `<div class="pe-ligne ${l.retiree ? 'supprimee' : ''} ${l.id ? '' : 'nouvelle'}" id="pe-l-${i}">
-      <select id="pe-type-${i}" onchange="changerTypeLigneModif(${i})">${types.map(ty => `<option value="${ty}" ${ty === l.type ? 'selected' : ''}>${typeTr[ty] || ty}</option>`).join('')}</select>
+      <select id="pe-type-${i}" onchange="changerTypeLigneModif(${i})">${types.map(ty => `<option value="${ty}" ${ty === l.type ? 'selected' : ''}>${typeTr[ty] || ty}${l.sport ? ' · ' + echapper(l.sport) : ''}</option>`).join('')}</select>
       <label class="pe-champ"><span>${t('reste.a_payer')}</span><input id="pe-du-${i}" type="number" min="0" value="${l.type === 'Complément' ? '' : l.du ?? ''}" placeholder="${t('reste.a_payer')}" title="${t('reste.a_payer')}" ${l.type === 'Complément' || !_peEdit.partiel ? 'disabled' : ''} oninput="majDuLigneModif(${i})"></label>
       <label class="pe-champ"><span>${t('reste.paye')}</span><input id="pe-montant-${i}" type="number" min="0" value="${l.montant ?? ''}" placeholder="${t('reste.paye')}" title="${t('reste.paye')}" style="font-weight:700" oninput="_peEdit.lignes[${i}].touche=true;majTotalModif()"></label>
       <input id="pe-date-${i}" type="date" value="${l.date_paiement || ''}">
@@ -12211,10 +12488,21 @@ async function graceAcces() {
   }
   return _graceAcces.jours;
 }
-async function ecranSituation(clientId, paies) {
+async function ecranSituation(clientId, paies, client = null, porte = null) {
   if (!paies) ({ data: paies } = await sb.from('paiements').select('*').eq('client_id', clientId));
   const GRACE_ACCES = await graceAcces();
-  const auj = dateLocaleAuj(), s = situationAbonnements((paies || []).map(p => ({ ...p, client_id: clientId })), auj)[clientId];
+  // Sports payés séparément : à une porte, seuls les sports de cette porte comptent
+  let cli = null;
+  if (client) {
+    let sp = sportsDuClient(client);
+    if (porte != null && (paies || []).some(p => p.sport)) {
+      if (!SPORTS_CACHE.length) { const { data } = await sb.from('sports').select('*').order('nom'); SPORTS_CACHE = data || []; }
+      const ici = sp.filter(n => { const x = SPORTS_CACHE.find(y => memeSport(y.nom, n)); return x && (Number(x.porte) === Number(porte) || Number(x.porte) === 0); });
+      if (ici.length) sp = ici;
+    }
+    cli = { id: clientId, sports: sp };
+  }
+  const auj = dateLocaleAuj(), s = situationAbonnements((paies || []).map(p => ({ ...p, client_id: clientId })), auj, cli)[clientId];
   let ligne;
   if (s?.aJour) {
     const j = Math.round((new Date(s.fin + 'T00:00') - new Date(auj + 'T00:00')) / 86400000);
@@ -12290,7 +12578,7 @@ async function ecranAfficher(m, jeton) {
       zone.innerHTML = ecranCarte('ko', c ? ecranPhoto(c) : '<div class="ec-photo" style="background:#7f1d1d">?</div>', t('ec.refuse'),
         c ? ecranNom(c) : e.employes ? ecranNom(e.employes) : t('ec.inconnu'),
         ecranPuces([], e.porte) + `<div class="ec-suite"></div><div class="ec-ligne">${t('ec.accueil')}</div>`);
-      if (c) { const { s, assur } = await ecranSituation(c.id, e.paiements);
+      if (c) { const { s, assur } = await ecranSituation(c.id, e.paiements, c, e.porte);
         const raison = !s?.aJour ? `<div class="ec-ligne ec-rouge">${s?.finPassee ? t('ec.fini').replace('%s', dateFr(s.finPassee)) : t('ec.aucun')}</div>`
           : await ecranHoraires(c);
         completer(assur + raison); }
@@ -12298,7 +12586,7 @@ async function ecranAfficher(m, jeton) {
     }
     if (c) {
       zone.innerHTML = ecranCarte('ok', ecranPhoto(c), `${t('ec.bienvenue')} 👋`, ecranNom(c), ecranPuces(ecranSports(c), e.porte) + '<div class="ec-suite"></div>');
-      const { ligne } = await ecranSituation(c.id, e.paiements);
+      const { ligne } = await ecranSituation(c.id, e.paiements, c, e.porte);
       completer(ligne);
       return 7000;
     }
@@ -12309,7 +12597,7 @@ async function ecranAfficher(m, jeton) {
   if (m.type === 'client') {
     const { data: c } = await sb.from('clients').select('*').eq('id', m.id).maybeSingle();
     if (!c) return 0;
-    const { ligne, paies } = await ecranSituation(c.id);
+    const { ligne, paies } = await ecranSituation(c.id, null, c);
     if (!vivant()) return 0;
     const reste = Object.values(calculerRestes(paies)).reduce((a, r) => a + r.reste, 0);
     zone.innerHTML = ecranCarte('info', ecranPhoto(c), m.inscription ? t('ec.bienvenue_club') : t('ec.vos_infos'), ecranNom(c),
@@ -12329,7 +12617,7 @@ async function ecranAfficher(m, jeton) {
     const cid = ids[0], mes = parClient[cid];
     const { data: c } = await sb.from('clients').select('*').eq('id', cid).maybeSingle();
     if (!c) return 0;
-    const { ligne, paies } = await ecranSituation(c.id);
+    const { ligne, paies } = await ecranSituation(c.id, null, c);
     const sports = ecranSports(c), total = mes.reduce((a, p) => a + (parseFloat(p.montant) || 0), 0);
     const reste = Object.values(calculerRestes(paies)).reduce((a, r) => a + r.reste, 0);
     if (!vivant()) return 0;
@@ -15693,8 +15981,8 @@ async function fpCharger() {
   if (fid) {
     const ids = membresFamille(fid).map(c => c.id);
     if (ids.length) {
-      const { data } = await sb.from('paiements').select('client_id,date_paiement,type').in('client_id', ids).in('type', TYPES_PERIODIQUES);
-      _fam.sit = situationAbonnements(data || []);
+      const { data } = await sb.from('paiements').select('client_id,date_paiement,type,sport').in('client_id', ids).in('type', TYPES_PERIODIQUES);
+      _fam.sit = situationAbonnements(data || [], today(), membresFamille(fid));
     }
   }
   fpRecalculer();
@@ -15833,8 +16121,8 @@ async function loadFamillesListe() {
   const ids = _fam.membres.map(m => m.id);
   _pf.sit = {};
   if (ids.length) {
-    const { data } = await fetchAllRows(() => sb.from('paiements').select('client_id,date_paiement,type').in('client_id', ids).in('type', TYPES_PERIODIQUES).order('id'));
-    _pf.sit = situationAbonnements(data || []);
+    const { data } = await fetchAllRows(() => sb.from('paiements').select('client_id,date_paiement,type,sport').in('client_id', ids).in('type', TYPES_PERIODIQUES).order('id'));
+    _pf.sit = situationAbonnements(data || [], today(), _fam.membres);
   }
   renderFamillesListe();
 }
@@ -15939,12 +16227,12 @@ async function ouvrirDetailsFamille(fid) {
   const ids = membres.map(m => m.id);
   let paies = [];
   if (ids.length) {
-    const { data, error } = await sb.from('paiements').select('id,client_id,type,montant,date_paiement,mode,numero_recu,transaction_id,created_at')
+    const { data, error } = await sb.from('paiements').select('id,client_id,type,montant,date_paiement,mode,numero_recu,transaction_id,created_at,sport')
       .in('client_id', ids).order('date_paiement', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
     if (error) showToast(error.message, 'e');
     paies = data || [];
   }
-  const sit = situationAbonnements(paies.filter(x => TYPES_PERIODIQUES.includes(x.type)));
+  const sit = situationAbonnements(paies.filter(x => TYPES_PERIODIQUES.includes(x.type)), today(), membres);
   const sportsDe = m => m.sports || (m.sport ? [m.sport] : []);
   const mensuelDe = m => montantAbonnement(sportsDe(m), 'Mensualité', tarifFam);
   const an = today().slice(0, 4);
@@ -16835,9 +17123,9 @@ async function loadStats() {
     `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--border);font-size:13px"><span style="min-width:58px;color:var(--text2)">${m}</span><div style="height:8px;width:${Math.round(v/maxM*140)}px;background:var(--green);border-radius:3px"></div><span style="font-weight:500">${fmt(v)}</span></div>`).join('') || `<div style="color:var(--text3);font-size:13px">${t('msg.no_data')}</div>`;
 
   // Retards — même règle que loadImpayes : aucun abonnement ne couvre aujourd'hui
-  const { data: paiMap } = await fetchAllRows(() => sb.from('paiements').select('client_id,date_paiement,type').order('id'));
-  const sitR = situationAbonnements(paiMap);
+  const { data: paiMap } = await fetchAllRows(() => sb.from('paiements').select('client_id,date_paiement,type,sport').order('id'));
   const { data: allClients } = await sb.from('clients').select('*').neq('statut','Suspendu');
+  const sitR = situationAbonnements(paiMap, today(), allClients || []);
   const retards = [];
   const now = new Date();
   (allClients||[]).forEach(c=>{
@@ -17506,7 +17794,7 @@ async function loadRecapSports() {
 
   // Année précédente incluse : un trimestre / une année payé(e) avant janvier couvre encore des mois
   const [{ data: paie }, { data: clients }, { data: sports }, { data: annees }] = await Promise.all([
-    fetchAllRows(() => sb.from('paiements').select('client_id,montant,date_paiement,type')
+    fetchAllRows(() => sb.from('paiements').select('client_id,montant,date_paiement,type,sport')
       .gte('date_paiement', `${year-1}-01-01`).lte('date_paiement', `${year}-12-31`).order('id')),
     sb.from('clients').select('id,sports,sport'),
     sb.from('sports').select('nom,tarif_mensuel,tarif_inscription').order('nom'),
@@ -17533,7 +17821,7 @@ async function loadRecapSports() {
   (paie||[]).forEach(p => {
     const m = p.date_paiement?.substr(0,7);
     const montant = parseFloat(p.montant || 0);
-    const spts = (clientSports[p.client_id] || []).filter(Boolean);
+    const spts = p.sport ? [p.sport] : (clientSports[p.client_id] || []).filter(Boolean);
     const isSport = RECAP_TYPES_SPORT.includes(p.type) && spts.length;
 
     // CA : un abonnement (trimestriel, semestriel, annuel…) est étalé à parts égales sur les mois
@@ -18541,7 +18829,7 @@ async function caSportsDuMois(mois, nomsSports) {
   const [y, m] = mois.split('-').map(Number);
   const debut = isoLocal(new Date(y - 1, m - 1, 1)), fin = isoLocal(new Date(y, m, 0));
   const [{ data: paie }, { data: clients }] = await Promise.all([
-    fetchAllRows(() => sb.from('paiements').select('client_id,montant,date_paiement,type')
+    fetchAllRows(() => sb.from('paiements').select('client_id,montant,date_paiement,type,sport')
       .in('type', TYPES_PERIODIQUES).gte('date_paiement', debut).lte('date_paiement', fin).order('id')),
     fetchAllRows(() => sb.from('clients').select('id,sports,sport').order('id'))
   ]);
@@ -18551,7 +18839,7 @@ async function caSportsDuMois(mois, nomsSports) {
   (paie || []).forEach(p => {
     const keys = moisCouvertsKeys(p.date_paiement, p.type);
     if (!keys.includes(mois)) return;
-    const spts = (clientSports[p.client_id] || []).filter(Boolean);
+    const spts = p.sport ? [p.sport] : (clientSports[p.client_id] || []).filter(Boolean);
     if (!spts.length) return;
     const part = (parseFloat(p.montant) || 0) / keys.length;
     const poids = spts.map(sp => parseFloat(tarifs[sp]?.tarif_mensuel) || 0);
