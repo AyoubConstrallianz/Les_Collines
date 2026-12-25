@@ -8619,8 +8619,7 @@ function preparerParSport(c, paies) {
 function parSportActif() {
   const st = _paieParSport;
   return !!(st && st.actif && st.client_id === document.getElementById('p-client').value
-    && DUREE_ABONNEMENT[document.getElementById('p-type').value]
-    && !(parseFloat(document.getElementById('p-client-search').dataset.perso) > 0));
+    && DUREE_ABONNEMENT[document.getElementById('p-type').value]);
 }
 
 function basculerParSport(on) {
@@ -8632,8 +8631,7 @@ function basculerParSport(on) {
 function majParSport() {
   const box = document.getElementById('p-par-sport');
   const st = _paieParSport, type = document.getElementById('p-type').value;
-  const possible = st && st.client_id === document.getElementById('p-client').value && DUREE_ABONNEMENT[type]
-    && !(parseFloat(document.getElementById('p-client-search').dataset.perso) > 0);
+  const possible = st && st.client_id === document.getElementById('p-client').value && DUREE_ABONNEMENT[type];
   const on = parSportActif();
   document.getElementById('p-date-row').style.display = on ? 'none' : '';
   if (!possible) { box.style.display = 'none'; return; }
@@ -8642,7 +8640,9 @@ function majParSport() {
   if (!on) { box.innerHTML = `<div style="padding:8px 12px;border:1px dashed var(--border);border-radius:var(--r)">${bascule}</div>`; box.style.display = 'block'; return; }
 
   const famille = document.getElementById('p-client-search').dataset.famille === '1';
-  st.lignes.forEach(l => { if (!l.touche) l.montant = tarifSport(SPORTS_CACHE.find(x => x.nom === l.sport), type, famille); });
+  const pp = parseFloat(document.getElementById('p-client-search').dataset.perso) || 0;
+  const parts = montantsParSport(st.lignes.map(l => l.sport), type, famille, pp);
+  st.lignes.forEach((l, i) => { if (!l.touche) l.montant = parts[i]; });
   const auj = today();
   const etat = l => l.etat === 'nouveau' ? t('ps.nouveau')
     : l.etat === 'suspendu' ? t('ps.suspendu').replace('%d', dateFr(l.fin))
@@ -8667,8 +8667,19 @@ function majParSport() {
   box.style.display = 'block';
   document.getElementById('p-sports-detail').style.display = 'none';
   document.getElementById('p-periode-detail').style.display = 'none';
-  document.getElementById('p-montant-hint').textContent = `· ${t('ps.hint')}`;
+  document.getElementById('p-montant-hint').textContent = `· ${t('ps.hint')}${pp ? ` · ${t('clients.perso_badge')} ${fmt(pp)}/${t('clients.perso_mois')}` : ''}`;
   majTotalParSport();
+}
+
+// Montant de chaque sport. Prix personnalisé du client : ce prix (× nombre de mois) partagé entre
+// ses sports selon leur tarif normal (ex. 400 DH pour Musculation 250 + Boxe 250 → 200 + 200)
+function montantsParSport(sports, type, famille, pp) {
+  const tarifs = sports.map(sp => tarifSport(SPORTS_CACHE.find(x => x.nom === sp), type, famille));
+  if (!(pp > 0)) return tarifs;
+  const total = pp * DUREE_ABONNEMENT[type], somme = tarifs.reduce((a, b) => a + b, 0);
+  const parts = tarifs.map(v => Math.round(somme ? total * v / somme : total / sports.length));
+  parts[parts.length - 1] += total - parts.reduce((a, b) => a + b, 0);   // arrondi : total exact
+  return parts;
 }
 
 function majTotalParSport() {
