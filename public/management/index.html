@@ -8526,7 +8526,7 @@ function selectClient(c) {
 const SUSPENSION_JOURS = 29;
 let _paieSuite = null; // { client_id, fin, debut, retard, suspendu }
 async function chargerSuitePeriode(c) {
-  const { data } = await sb.from('paiements').select('date_paiement,type,sport')
+  const { data } = await sb.from('paiements').select('date_paiement,type,sport,created_at')
     .eq('client_id', c.id).in('type', TYPES_PERIODIQUES);
   // Le client a pu changer pendant le chargement
   if (document.getElementById('p-client').value !== c.id) return;
@@ -8587,7 +8587,8 @@ function oublierSportsAjoutes(clientId, sports) {
 // Début proposé pour chaque sport : suite de la dernière période de ce sport
 // (une ligne sans sport compte pour tous) ; sport nouveau ou arrêté depuis plus de 29 jours : aujourd'hui
 function suitesParSport(c, paies) {
-  const auj = today(), ajoutes = lireSportsAjoutes()[c.id] || {};
+  // Sports ajoutés : fiche du client (script 81, tous les postes) + ce navigateur
+  const auj = today(), ajoutes = { ...(lireSportsAjoutes()[c.id] || {}), ...(c.sports_ajoutes || {}) };
   return sportsDuClient(c).map(sport => {
     let fin = null, propre = false;
     (paies || []).forEach(p => {
@@ -8596,7 +8597,12 @@ function suitesParSport(c, paies) {
       if (f && (!fin || f > fin)) fin = f;
       if (p.sport) propre = true;
     });
-    if (!fin || (ajoutes[cleSport(sport)] && !propre)) return { sport, fin: null, debut: auj, etat: 'nouveau' };
+    // Sport ajouté il y a 31 jours au plus et pas encore payé depuis son ajout : il commence aujourd'hui
+    const dAjout = ajoutes[cleSport(sport)];
+    const payeDepuis = dAjout && (paies || []).some(p => couvreSport(p, sport) && finCouverture(p.date_paiement, p.type)
+      && (p.date_paiement >= dAjout || String(p.created_at || '').slice(0, 10) >= dAjout));
+    const nouveau = dAjout && dAjout >= ajouterJours(auj, -31) && !propre && !payeDepuis;
+    if (!fin || nouveau) return { sport, fin: null, debut: auj, etat: 'nouveau' };
     const debut = ajouterJours(fin, 1);
     const retard = fin < auj ? joursRetard({ finPassee: fin }) : 0;
     if (retard > SUSPENSION_JOURS) return { sport, fin, debut: auj, etat: 'suspendu', retard };
@@ -9158,9 +9164,16 @@ async function saveClient() {
   // Client existant : sports ajoutés (leur période commencera le jour de l'ajout, voir paiement par sport)
   let sportsAjoutes = [];
   if (id) {
-    const { data: avant } = await sb.from('clients').select('sports,sport').eq('id', id).maybeSingle();
+    const { data: avant } = await sb.from('clients').select('*').eq('id', id).maybeSingle();
     const anciens = sportsDuClient(avant);
     if (avant) sportsAjoutes = sports.filter(sp => !anciens.some(a => memeSport(a, sp)));
+    // Script 81 : date d'ajout gardée dans la fiche (connue de tous les postes), 31 jours au plus
+    if (avant && 'sports_ajoutes' in avant) {
+      const limite = ajouterJours(today(), -31), avantMap = avant.sports_ajoutes || {}, map = {};
+      Object.entries(avantMap).forEach(([k, d]) => { if (d >= limite && sports.some(sp => cleSport(sp) === k)) map[k] = d; });
+      sportsAjoutes.forEach(sp => { map[cleSport(sp)] = today(); });
+      if (JSON.stringify(map) !== JSON.stringify(avantMap)) obj.sports_ajoutes = map;
+    }
   }
 
   const { data: saved, error } = id
