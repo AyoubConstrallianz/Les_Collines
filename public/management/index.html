@@ -4684,6 +4684,7 @@ const I18N = {
     'ps.aucun':"Cochez au moins un sport.",
     'ps.partiel':"Par sport, le montant payé doit être le total (%s). Pour un paiement partiel, décochez « Payer chaque sport séparément ».",
     'ps.chevauche':"%s est déjà payé sur cette période : la suite commence le %d.",
+    'ps.chevauche_tous':"%s : la période du %a au %b a été payée pour tous les sports du client.\n\nSi %s a été ajouté depuis (pas encore payé), cliquez OK pour enregistrer.\nSinon, cliquez Annuler et corrigez la date.",
     'ps.sql_80':"Exécutez d'abord le script SQL 80 (paiement par sport).",
     'ps.ajoute':"Sport ajouté : %s. Encaisser maintenant ? (sa période commencera aujourd'hui)",
     'paie.doublon_warning':'Attention : certains mois ont été payés en double !',
@@ -6314,6 +6315,7 @@ const I18N = {
     'ps.aucun':"اختر رياضة واحدة على الأقل.",
     'ps.partiel':"عند الأداء حسب الرياضة، يجب أن يكون المبلغ المؤدى هو المجموع (%s). للأداء الجزئي، ألغِ «أداء كل رياضة على حدة».",
     'ps.chevauche':"%s مؤداة مسبقا في هذه المدة: التتمة تبدأ في %d.",
+    'ps.chevauche_tous':"%s: المدة من %a إلى %b أُدّيت لكل رياضات الزبون.\n\nإذا أضيفت %s بعد ذلك (لم تُؤدَّ بعد)، اضغط موافق للتسجيل.\nوإلا اضغط إلغاء وصحّح التاريخ.",
     'ps.sql_80':"نفّذ أولا سكريبت SQL رقم 80 (الأداء حسب الرياضة).",
     'ps.ajoute':"تمت إضافة رياضة: %s. هل تريد التحصيل الآن؟ (تبدأ مدتها اليوم)",
     'paie.doublon_warning':'تنبيه: بعض الأشهر تم دفعها مرتين!',
@@ -8694,11 +8696,18 @@ async function savePaiementParSport() {
   if (e1) { showToast(/sport/.test(e1.message) ? t('ps.sql_80') : e1.message, 'e'); return; }
   for (const l of lignes) {
     const fin = finCouverture(l.debut, type);
-    const conflit = (exist || []).filter(p => couvreSport(p, l.sport))
-      .map(p => ({ d: p.date_paiement, f: finCouverture(p.date_paiement, p.type) }))
+    const conflits = (exist || []).filter(p => couvreSport(p, l.sport))
+      .map(p => ({ d: p.date_paiement, f: finCouverture(p.date_paiement, p.type), sport: p.sport }))
       .filter(x => x.f && l.debut <= x.f && fin >= x.d)
-      .sort((a, b) => b.f.localeCompare(a.f))[0];
-    if (conflit) { showToast(t('ps.chevauche').replace('%s', l.sport).replace('%d', dateFr(ajouterJours(conflit.f, 1))), 'e'); return; }
+      .sort((a, b) => b.f.localeCompare(a.f));
+    // Déjà payé pour ce sport précisément : refusé
+    const propre = conflits.find(x => x.sport);
+    if (propre) { showToast(t('ps.chevauche').replace('%s', l.sport).replace('%d', dateFr(ajouterJours(propre.f, 1))), 'e'); return; }
+    // Ancien paiement « tous les sports » : il ne couvrait pas un sport ajouté depuis.
+    // Sport ajouté sur ce poste : accepté ; sinon on demande confirmation.
+    const ancien = conflits[0];
+    if (ancien && l.etat !== 'nouveau' && !confirm(t('ps.chevauche_tous').replaceAll('%s', l.sport)
+        .replace('%a', dateFr(ancien.d)).replace('%b', dateFr(ancien.f)))) return;
   }
 
   const btn = document.getElementById('btn-save-paie');
