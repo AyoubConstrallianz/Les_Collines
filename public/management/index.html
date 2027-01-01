@@ -1603,6 +1603,16 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
               <p style="font-size:11px;color:var(--text3);margin-top:6px" data-i18n="ac.g_aide">0 = l'accès s'arrête le lendemain de la fin de l'abonnement. Un client « Suspendu » n'entre jamais. Le changement est envoyé aux appareils dans les minutes qui suivent.</p>
             </div>
             <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px">
+              <div style="font-weight:600;margin-bottom:6px" data-i18n="ac.x_titre">Clients qui n'ont pas payé</div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <span data-i18n="ac.x_avant">Après le délai de grâce, le client reste reconnu par la pointeuse (porte fermée), puis il en est effacé</span>
+                <input id="ac-x-jours" type="number" min="0" max="90" style="width:64px;padding:4px 6px">
+                <span data-i18n="ac.x_apres">jours après la fin de son abonnement.</span>
+                <button class="btn btn-sm btn-p ac-ecrire" onclick="enregistrerEchusAcces()" data-i18n="common.enregistrer">Enregistrer</button>
+              </div>
+              <p style="font-size:11px;color:var(--text3);margin-top:6px" data-i18n="ac.x_aide">S'il se présente, la porte reste fermée et son nom s'affiche dans « Venus sans payer » ci-dessous. Effacé, il libère de la place sur la pointeuse ; s'il repaie plus tard, son visage (gardé par le site) est renvoyé automatiquement. 0 = effacé dès la fin du délai de grâce.</p>
+            </div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px">
               <div style="font-weight:600;margin-bottom:6px" data-i18n="ac.h_titre">Horaires des séances (onglet Planning)</div>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                 <span data-i18n="ac.h_entree">Entrée possible</span>
@@ -1624,6 +1634,13 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
             </table></div>
             <p style="font-size:11px;color:var(--text3);margin-top:8px" data-i18n="ac.personnel_aide">Un coach passe par les portes de ses disciplines ; les autres salariés actifs par les deux portes. Un salarié inactif est retiré des appareils.</p>
           </div>
+        </div>
+        <div class="card">
+          <div class="ct"><span data-i18n="ac.v_titre">💸 Venus sans payer (30 derniers jours)</span> <span id="ac-v-total" style="font-weight:400;font-size:12px;color:var(--text2)"></span></div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th data-i18n="ac.nom">Nom</th><th data-i18n="ac.numero">N°</th><th data-i18n="ac.v_tel">Téléphone</th><th data-i18n="ac.v_derniere">Dernière visite</th><th data-i18n="ac.v_nb">Passages refusés</th><th></th></tr></thead>
+            <tbody id="ac-v-tb"></tbody>
+          </table></div>
         </div>
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.75rem">
@@ -3530,6 +3547,26 @@ const I18N = {
     'ac.g_ok':           'Délai de grâce enregistré : %n jour(s). Envoyé aux portes dans les minutes qui suivent.',
     'ac.g_invalide':     'Délai de grâce invalide (entre 0 et 60 jours).',
     'ac.sql_79':         "Fonction non installée : exécutez le script supabase/79_acces_delai_grace_reglable.sql dans Supabase (SQL Editor → New query → Run), puis Ctrl+F5.",
+    'ac.x_titre':        "Clients qui n'ont pas payé",
+    'ac.x_avant':        'Après le délai de grâce, le client reste reconnu par la pointeuse (porte fermée), puis il en est effacé',
+    'ac.x_apres':        'jours après la fin de son abonnement.',
+    'ac.x_aide':         "S'il se présente, la porte reste fermée et son nom s'affiche dans « Venus sans payer » ci-dessous. Effacé, il libère de la place sur la pointeuse ; s'il repaie plus tard, son visage (gardé par le site) est renvoyé automatiquement. 0 = effacé dès la fin du délai de grâce.",
+    'ac.x_ok':           'Enregistré : effacé des pointeuses %n jour(s) après la fin de l’abonnement. Envoyé aux portes dans les minutes qui suivent.',
+    'ac.x_invalide':     'Nombre de jours invalide (entre 0 et 90).',
+    'ac.x_court':        'Plus court que le délai de grâce (%g jours) : le client sera effacé dès la fin du délai de grâce, sans passer par « Venus sans payer ».',
+    'ac.sql_82':         "Fonction non installée : exécutez le script supabase/82_acces_clients_echus.sql dans Supabase (SQL Editor → New query → Run), puis Ctrl+F5.",
+    'ac.v_titre':        '💸 Venus sans payer (30 derniers jours)',
+    'ac.v_tel':          'Téléphone',
+    'ac.v_derniere':     'Dernière visite',
+    'ac.v_nb':           'Passages refusés',
+    'ac.v_aucun':        'Aucun client échu ne s’est présenté ces 30 derniers jours.',
+    'ac.v_clients':      'client(s)',
+    'ac.v_a_paye':       '✅ A payé depuis',
+    'ac.v_wa_msg':       'Bonjour %p, votre abonnement à l’Association Les Collines est terminé. Merci de passer à l’accueil pour le renouveler. À bientôt !',
+    'ac.v_no_tel':       'Pas de numéro de téléphone sur la fiche de ce client.',
+    'ac.m_echu':         '💸 Abonnement échu',
+    'ac.m_suspendu':     'Client suspendu',
+    'ac.m_a_jour':       'Abonnement à jour',
     'ac.personnel':      'Personnel',
     'ac.num_acces':      "N° d'accès",
     'ac.visage':         'Visage',
@@ -3652,6 +3689,11 @@ const I18N = {
     'ec.assur_non':      'Assurance non payée — merci de la régler à l’accueil',
     'ec.assur_expiree':  'Votre assurance a expiré le %s — merci de la renouveler à l’accueil',
     'ec.aucun':          'Aucun abonnement en cours',
+    'ec.echu_titre':     '💸 Abonnement échu',
+    'ec.echu_sport':     '%p : abonnement terminé le %s',
+    'ec.echu_depuis':    '(il y a %n jour(s))',
+    'ec.echu_renouveler':'Merci de passer à l’accueil pour renouveler votre abonnement.',
+    'ec.suspendu':       'Compte suspendu',
     'ec.merci':          'Merci ! Paiement enregistré',
     'ec.inscrit':        'Inscription enregistrée',
     'ec.vos_infos':      'Vos informations',
@@ -5379,6 +5421,13 @@ const I18N = {
     'ec.h_auj':          'اليوم',
     'ec.h_demain':       'غداً',
     'ec.accueil':        'المرجو التوجه إلى الاستقبال.',
+    'ec.fini':           'انتهى اشتراكك في %s',
+    'ec.aucun':          'لا يوجد اشتراك ساري',
+    'ec.echu_titre':     '💸 انتهى الاشتراك',
+    'ec.echu_sport':     '%p : انتهى الاشتراك في %s',
+    'ec.echu_depuis':    '(منذ %n يوم)',
+    'ec.echu_renouveler':'المرجو التوجه إلى الاستقبال لتجديد اشتراكك.',
+    'ec.suspendu':       'الحساب موقوف',
     'ec.merci':          'شكرا! تم تسجيل الأداء',
     'ac.cli_visage':     'الوجه',
     'ac.cli_badge':      'البطاقة',
@@ -5640,6 +5689,7 @@ const I18N = {
     "recu.whatsapp": "إرسال عبر واتساب",
     "recu.wa_no_tel": "لا يوجد رقم هاتف في بطاقة الزبون",
     "recu.wa_message": "مرحباً %p، إليك وصل الأداء %n بمبلغ %m — جمعية التلال. شكراً !",
+    "ac.v_wa_msg": "مرحباً %p، لقد انتهى اشتراكك في جمعية التلال. المرجو المرور إلى الاستقبال لتجديده. إلى اللقاء !",
     "recu.wa_joindre": "تم تنزيل الوصل PDF : أرفقه في محادثة واتساب بزر المشبك 📎.",
     "recu.ajouter_email": "إضافة بريد إلكتروني",
     "recu.email_prompt": "البريد الإلكتروني للزبون (سيُحفظ في بطاقته) :",
@@ -12611,10 +12661,27 @@ async function ecranAfficher(m, jeton) {
       zone.innerHTML = ecranCarte('ko', c ? ecranPhoto(c) : '<div class="ec-photo" style="background:#7f1d1d">?</div>', t('ec.refuse'),
         c ? ecranNom(c) : e.employes ? ecranNom(e.employes) : t('ec.inconnu'),
         ecranPuces([], e.porte) + `<div class="ec-suite"></div><div class="ec-ligne">${t('ec.accueil')}</div>`);
-      if (c) { const { s, assur } = await ecranSituation(c.id, e.paiements, c, e.porte);
-        const raison = !s?.aJour ? `<div class="ec-ligne ec-rouge">${s?.finPassee ? t('ec.fini').replace('%s', dateFr(s.finPassee)) : t('ec.aucun')}</div>`
-          : await ecranHoraires(c);
-        completer(assur + raison); }
+      if (!c) return 8000;
+      const { s, assur } = await ecranSituation(c.id, e.paiements, c, e.porte);
+      // Client suspendu (motif noté par la base, script 82)
+      if (e.motif === 'suspendu') { completer(`<div class="ec-ligne ec-rouge">${t('ec.suspendu')}</div>`); return 10000; }
+      // Abonnement échu : motif de la base, ou (sans le script 82) situation calculée ici
+      if (e.motif === 'echu' || (!e.motif && !s?.aJour)) {
+        const titre = vivant() && zone.querySelector('.ec-titre'); if (titre) titre.textContent = t('ec.echu_titre');
+        const auj = dateLocaleAuj(), jours = d => Math.round((new Date(auj + 'T00:00') - new Date(d + 'T00:00')) / 86400000);
+        const fins = (s?.detail || []).filter(d => !d.aJour && d.finPassee);
+        let html;
+        if (fins.length > 1) html = fins.map(d => `<div class="ec-ligne ec-rouge">${echapper(t('ec.echu_sport').replace('%p', d.nom).replace('%s', dateFr(d.finPassee)))}</div>`).join('');
+        else {
+          const fin = fins[0]?.finPassee || s?.finPassee, n = fin ? jours(fin) : null;
+          html = `<div class="ec-ligne ec-rouge">${fin ? t('ec.fini').replace('%s', dateFr(fin)) + (n > 0 ? ` ${t('ec.echu_depuis').replace('%n', n)}` : '') : t('ec.aucun')}</div>`;
+          if (fins[0]) html = `<div class="ec-puces"><span>${echapper(fins[0].nom)}</span></div>` + html;
+        }
+        completer(html + assur);
+        const bas = vivant() && zone.querySelector('.ec-suite + .ec-ligne'); if (bas) bas.textContent = t('ec.echu_renouveler');
+        return 12000;
+      }
+      completer(assur + await ecranHoraires(c));
       return 8000;
     }
     if (c) {
@@ -12693,7 +12760,7 @@ async function loadAcces() {
     fetchAllRows(() => sb.from('acces_visages').select('pin,cle').order('pin')),
     fetchAllRows(() => sb.from('acces_commandes').select('id,sn').is('termine_le', null).order('id')),
     sb.from('planning').select('sport,jour,heure_debut,heure_fin'),
-    sb.from('parametres').select('cle,valeur').in('cle', ['acces_avant_min', 'acces_fin_min', 'acces_delai_grace'])
+    sb.from('parametres').select('cle,valeur').in('cle', ['acces_avant_min', 'acces_fin_min', 'acces_delai_grace', 'acces_garder_echus'])
   ]);
   const al = document.getElementById('ac-alerte');
   if (app.error) {
@@ -12716,7 +12783,8 @@ async function loadAcces() {
   document.getElementById('ac-h-avant').value = prm.acces_avant_min ?? 15;
   document.getElementById('ac-h-fin').value = prm.acces_fin_min ?? 30;
   document.getElementById('ac-g-jours').value = prm.acces_delai_grace ?? 5;
-  ['ac-h-avant', 'ac-h-fin', 'ac-g-jours'].forEach(id => { document.getElementById(id).disabled = !PERMS.acces?.ecrire; });
+  document.getElementById('ac-x-jours').value = prm.acces_garder_echus ?? 20;
+  ['ac-h-avant', 'ac-h-fin', 'ac-g-jours', 'ac-x-jours'].forEach(id => { document.getElementById(id).disabled = !PERMS.acces?.ecrire; });
   exempleHorairesAcces();
   // Alertes : appareil sans porte, discipline sans porte
   const alertes = [];
@@ -12725,7 +12793,7 @@ async function loadAcces() {
   if (sansPorte.length) alertes.push(t('ac.al_sports') + ' ' + sansPorte.join(', '));
   al.innerHTML = alertes.map(a => `<div class="al al-w">⚠ ${a}</div>`).join('');
   renderAppareilsAcces(); renderSportsAcces(); renderEmployesAcces();
-  loadEntreesAcces();
+  loadEntreesAcces(); loadVenusSansPayer();
 }
 
 function renderAppareilsAcces() {
@@ -13070,6 +13138,75 @@ async function enregistrerGraceAcces() {
   showToast(t('ac.g_ok').replace('%n', jours), 's');
 }
 
+// Clients échus gardés sur les pointeuses (sans droit d'ouvrir) jusqu'à N jours après la fin de l'abonnement (script 82)
+async function enregistrerEchusAcces() {
+  const v = document.getElementById('ac-x-jours').value.trim(), jours = parseInt(v, 10);
+  if (!/^\d+$/.test(v) || !(jours >= 0 && jours <= 90)) { showToast(t('ac.x_invalide'), 'e'); return; }
+  const grace = parseInt(_ac.prm?.acces_delai_grace ?? 5, 10);
+  if (jours > 0 && jours <= grace && !confirm(t('ac.x_court').replace('%g', grace))) return;
+  const { error } = await sb.rpc('acces_regler_echus', { p_jours: jours });
+  if (error) { showToast(/acces_regler_echus/.test(error.message) ? t('ac.sql_82') : error.message, 'e'); return; }
+  if (_ac.prm) _ac.prm.acces_garder_echus = String(jours);
+  await logAudit('UPDATE', 'parametres', `Accès : client échu effacé des pointeuses ${jours} jour(s) après la fin de l'abonnement`);
+  showToast(t('ac.x_ok').replace('%n', jours), 's');
+}
+
+// Clients échus refusés aux portes ces 30 derniers jours (motif « echu » noté par le script 82)
+let _acVenus = [];
+async function loadVenusSansPayer() {
+  const tb = document.getElementById('ac-v-tb'), tot = document.getElementById('ac-v-total');
+  if (!tb) return;
+  const n = new Date(), depuis = isoLocal(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 30));
+  const { data, error } = await sb.from('acces_entrees')
+    .select('client_id,porte,date_heure,clients(id,prenom,nom,numero_adherent,telephone,telephone2)')
+    .eq('motif', 'echu').gte('date_heure', depuis + 'T00:00:00').order('date_heure', { ascending: false }).limit(2000);
+  if (error) {
+    tot.textContent = '';
+    tb.innerHTML = `<tr><td colspan="6" style="color:var(--text3)">${/motif/.test(error.message) ? t('ac.sql_82') : echapper(error.message)}</td></tr>`;
+    return;
+  }
+  const parClient = new Map();
+  (data || []).forEach(e => {
+    if (!e.client_id || !e.clients) return;
+    const x = parClient.get(e.client_id) || { c: e.clients, nb: 0, derniere: e.date_heure, portes: new Set() };
+    x.nb++; x.portes.add(e.porte);
+    if (String(e.date_heure) > String(x.derniere)) x.derniere = e.date_heure;
+    parClient.set(e.client_id, x);
+  });
+  _acVenus = [...parClient.values()].sort((a, b) => String(b.derniere).localeCompare(String(a.derniere)));
+  // Paiement enregistré après la dernière visite refusée : le client a régularisé
+  const ids = _acVenus.map(x => x.c.id);
+  if (ids.length) {
+    const { data: pays } = await sb.from('paiements').select('client_id,created_at').in('client_id', ids).gte('created_at', depuis + 'T00:00:00');
+    (pays || []).forEach(p => { const x = parClient.get(p.client_id); if (x && new Date(p.created_at) > new Date(String(x.derniere).slice(0, 19).replace(' ', 'T') + 'Z')) x.paye = true; });   // heure du Maroc = GMT
+  }
+  const aRelancer = _acVenus.filter(x => !x.paye).length;
+  tot.textContent = _acVenus.length ? `— ${aRelancer} ${t('ac.v_clients')}` : '';
+  const canPay = !!PERMS.paiements?.ecrire;
+  tb.innerHTML = _acVenus.map((x, i) => {
+    const c = x.c, nom = echapper(nomPersonne(c.prenom, c.nom)), tel = c.telephone || c.telephone2 || '';
+    const quand = `${dateFr(String(x.derniere).slice(0, 10))} ${String(x.derniere).slice(11, 16)}`;
+    const portes = [...x.portes].filter(p => p != null).sort().map(p => `${t('ac.porte')} ${p}`).join(', ');
+    const actions = x.paye ? `<span class="badge b-g">${t('ac.v_a_paye')}</span>`
+      : `<div style="display:flex;gap:4px;flex-wrap:wrap">${canPay ? `<button class="btn btn-sm btn-p" onclick="encaisserClient('${c.id}')">${LANG === 'ar' ? 'تحصيل' : 'Encaisser'}</button>` : ''}`
+        + (tel ? `<button class="btn btn-sm" onclick="relancerVenuSansPayer(${i})">💬 WhatsApp</button>` : '') + '</div>';
+    return `<tr${x.paye ? ' style="opacity:.6"' : ''}><td><a href="#" onclick="ouvrirFicheClient('${c.id}');return false">${nom}</a></td>
+      <td style="font-family:monospace">${c.numero_adherent ?? '—'}</td>
+      <td>${tel ? `<a href="tel:${echapper(tel)}">${echapper(tel)}</a>` : '—'}</td>
+      <td>${quand}<div style="font-size:11px;color:var(--text3)">${portes}</div></td>
+      <td><b>${x.nb}</b></td><td>${actions}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" style="color:var(--text3)">${t('ac.v_aucun')}</td></tr>`;
+}
+
+function relancerVenuSansPayer(i) {
+  const x = _acVenus[i]; if (!x) return;
+  const tel = numeroWhatsApp(x.c);
+  if (!tel) { showToast(t('ac.v_no_tel'), 'e'); return; }
+  const msg = t('ac.v_wa_msg').replace('%p', x.c.prenom || '');
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  logAudit('WHATSAPP', 'clients', `Relance abonnement échu → ${nomPersonne(x.c.prenom, x.c.nom)}`);
+}
+
 async function changerPorteSport(id, val) {
   const porte = val === '' ? null : parseInt(val);
   const { error } = await sb.from('sports').update({ porte }).eq('id', id);
@@ -13124,7 +13261,9 @@ function renderEntreesAcces() {
   document.getElementById('ac-ent-total').textContent = `— ${ok.length} ${t('ac.passages')} · ${pers} ${t('ac.personnes')}${nbRefus ? ` · ${nbRefus} ${t('ac.refus')}` : ''}`;
   document.getElementById('ac-ent-tb').innerHTML = lignes.map(e => {
     const type = (e.client_id ? `<span class="badge b-i">${t('ac.client')}</span>` : e.employe_id ? `<span class="badge b-g">${t('ac.salarie')}</span>` : `<span class="badge b-w">${t('ac.inconnu')}</span>`)
-      + (refuse(e) ? ` <span class="badge b-d" title="code ${e.statut}">⛔ ${t('ac.refuse')}</span><div style="font-size:11px;color:var(--red-text,#dc2626);margin-top:2px">${raisonRefusAcces(e.statut)} <span style="color:var(--text3)">(code ${e.statut})</span></div>` : '');
+      + (refuse(e) ? ` <span class="badge b-d" title="code ${e.statut}">⛔ ${t('ac.refuse')}</span><div style="font-size:11px;color:var(--red-text,#dc2626);margin-top:2px">${
+          e.motif === 'echu' ? `<b>${t('ac.m_echu')}</b>` : e.motif === 'suspendu' ? `<b>${t('ac.m_suspendu')}</b>`
+          : raisonRefusAcces(e.statut) + (e.motif === 'a_jour' ? ` · ${t('ac.m_a_jour')}` : '')} <span style="color:var(--text3)">(code ${e.statut})</span></div>` : '');
     const nom = e.client_id ? `<a href="#" onclick="ouvrirFicheClient('${e.client_id}');return false">${e._nom}</a>` : (e._nom || '—');
     const pourquoi = refuse(e) && e.client_id ? ` <button class="btn btn-sm" style="margin-top:4px" onclick="diagnosticAcces('${e.pin}', ${e.porte ?? 'null'}, '${e.sn}')">🔎 ${t('acd.pourquoi')}</button>` : '';
     return `<tr><td>${String(e.date_heure).slice(11, 16)}</td><td>${e.porte ?? '—'}</td><td style="font-family:monospace">${e.pin}</td><td>${nom}</td><td>${type}${pourquoi}</td></tr>`;
