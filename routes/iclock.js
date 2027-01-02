@@ -50,13 +50,15 @@ const journal = (sn, req, corps, reponse) =>
     .catch(e => console.error('[iclock] journal', e.message));
 
 // Signe de vie : toute requête d'un appareil compte comme « en ligne » (getrequest, ping, état des portes…).
-// Au plus une mise à jour toutes les 30 s par appareil. Chaque type de requête est aussi noté au journal
-// (au plus une fois toutes les 5 min) : on voit ainsi tout ce que l'appareil demande au site.
+// getrequest (toutes les 30 s) met déjà l'heure à jour dans acces_requete : pas de signe de vie en plus.
+// Pour les autres requêtes : au plus une mise à jour toutes les 90 s par appareil (« en ligne » = vu depuis moins de 2 min).
+// Chaque type de requête est aussi noté au journal (au plus une fois par heure) : on voit ainsi tout ce que
+// l'appareil demande au site, sans écrire dans la base à chaque fois (moins de charge disque).
 const _vu = new Map(), _vuJournal = new Map();
 async function signeDeVie(req, sn) {
   if (!sn) return;
   const now = Date.now();
-  if (now - (_vu.get(sn) || 0) >= 30000) {
+  if (req.path !== '/getrequest' && now - (_vu.get(sn) || 0) >= 90000) {
     _vu.set(sn, now);
     try {
       // acces_recevoir sans données : met seulement à jour la dernière connexion
@@ -66,7 +68,7 @@ async function signeDeVie(req, sn) {
   const q = req.query || {};
   const sorte = `${req.method} ${req.path} ${q.table || ''} ${q.tablename || ''} ${q.type || ''}`.replace(/\s+/g, ' ').trim();
   const cle = sn + '|' + sorte;
-  if (now - (_vuJournal.get(cle) || 0) >= 300000) {
+  if (now - (_vuJournal.get(cle) || 0) >= 3600000) {
     _vuJournal.set(cle, now);
     await journal(sn, req, null, 'vu (' + sorte + ')');
   }

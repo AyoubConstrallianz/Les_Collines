@@ -12445,11 +12445,11 @@ async function demarrerEcran() {
   try { const { data } = await sb.auth.getSession(); _ec.session = !!data?.session; } catch (_) { _ec.session = false; }
   ecranEtat();
   if (_ec.session) ecranDroits();
-  // Passages : lus toutes les 3 s de 5h à 23h30 (heure du Maroc), toutes les 60 s la nuit (moins de charge sur la base)
+  // Passages : lus toutes les 5 s de 5h à 23h30 (heure du Maroc), toutes les 60 s la nuit (moins de charge sur la base)
   const boucle = async () => {
     try { await ecranPointages(); } catch (_) {}
     const h = maintenantMaroc().minutes;
-    setTimeout(boucle, h >= 300 && h < 1410 ? 3000 : 60000);
+    setTimeout(boucle, h >= 300 && h < 1410 ? 5000 : 60000);
   };
   boucle();
 }
