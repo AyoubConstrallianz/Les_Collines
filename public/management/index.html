@@ -1423,6 +1423,7 @@ html[data-theme="dark"] #rf-lignes input{background:var(--bg3)}
               <input type="hidden" id="p-client">
               <div id="p-client-dropdown" class="autocomplete-dropdown"></div>
             </div>
+            <div id="p-dettes" style="display:none;margin-bottom:10px;padding:8px 12px;border-radius:var(--r);font-size:12px"></div>
             <div class="fr">
               <div class="fg"><label data-i18n="paie.type">Type</label><select id="p-type" onchange="onPaiementTypeChange();toggleAutre('p-type','p-type-autre')"><option value="Mensualité" data-i18n="paie.t_mensualite">Mensualité</option><option value="Trimestriel" data-i18n="paie.t_trimestriel">Trimestriel (3 mois)</option><option value="Semestriel" data-i18n="paie.t_semestriel">Semestriel (6 mois)</option><option value="Annuel" data-i18n="paie.t_annuel">Annuel</option><option value="Inscription" data-i18n="paie.t_inscription">Inscription</option><option value="Assurance" data-i18n="paie.t_assurance">Assurance</option><option value="Équipement" data-i18n="paie.t_equipement">Équipement</option><option value="Autre" data-i18n="paie.t_autre">Autre</option></select><input id="p-type-autre" placeholder="Précisez..." style="display:none;margin-top:4px;font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2);width:100%"></div>
               <div class="fg"><label data-i18n="paie.mode">Mode</label><select id="p-mode"><option value="Espèces" data-i18n="paie.m_especes">Espèces</option><option value="Virement" data-i18n="paie.m_virement">Virement</option><option value="Chèque" data-i18n="paie.m_cheque">Chèque</option></select></div>
@@ -4748,6 +4749,16 @@ const I18N = {
     'paie.frais_du':     'À payer',
     'paie.frais_non_conf':'montant non configuré (Sports & Tarifs)',
     'paie.inscr_assur_rappel':'À encaisser aussi, avec le type « Assurance »',
+    'dette.titre':       'Ce que le client doit encore',
+    'dette.total':       'Total dû',
+    'dette.assur_jamais':'Assurance (1 an) : jamais payée',
+    'dette.assur_expiree':'Assurance (1 an) : expirée le %d',
+    'dette.reste':       'Reste à payer — %l',
+    'dette.boutique':    'Boutique — %a (vente du %d)',
+    'dette.encaisser':   'Encaisser',
+    'dette.aucune':      'Rien d\'autre à payer : assurance valable, aucun reste, aucun crédit boutique',
+    'dette.assur_prompt':'Assurance de %c\nMontant : %s\n\nMontant reçu (DH) :',
+    'dette.assur_ok':    'Assurance encaissée',
     'sports.assur_title':'Frais d\'assurance',
     'sports.assur_montant':'Montant par saison (DH)',
     'sports.assur_note': 'Montant unique pour tous les clients, valable 1 an à partir du jour du paiement.',
@@ -6390,6 +6401,16 @@ const I18N = {
     'paie.frais_du':    'مستحق',
     'paie.frais_non_conf':'المبلغ غير محدد (الرياضات والأسعار)',
     'paie.inscr_assur_rappel':'يجب تحصيله أيضاً، بنوع « تأمين »',
+    'dette.titre':      'ما يزال على الزبون أداؤه',
+    'dette.total':      'المجموع المستحق',
+    'dette.assur_jamais':'التأمين (سنة) : لم يُؤدَّ',
+    'dette.assur_expiree':'التأمين (سنة) : انتهى في %d',
+    'dette.reste':      'الباقي للأداء — %l',
+    'dette.boutique':   'المتجر — %a (بيع بتاريخ %d)',
+    'dette.encaisser':  'تحصيل',
+    'dette.aucune':     'لا شيء آخر للأداء : التأمين ساري، لا باقٍ، لا دين في المتجر',
+    'dette.assur_prompt':'تأمين %c\nالمبلغ : %s\n\nالمبلغ المستلم (درهم) :',
+    'dette.assur_ok':   'تم تحصيل التأمين',
     'sports.assur_title':'رسوم التأمين',
     'sports.assur_montant':'المبلغ لكل موسم (درهم)',
     'sports.assur_note':'مبلغ موحد لجميع الزبائن، صالح لمدة سنة من يوم الأداء.',
@@ -8335,6 +8356,7 @@ async function enregistrerReste() {
     const i = CLIENTS_CACHE.findIndex(x => x.id === o.client_id);
     if (i >= 0) showClientFiche(i);
   }
+  if (document.getElementById('paiement-form-modal').classList.contains('open')) majDettesClient();
   if (saved?.id) { envoyerEcran({ type: 'paiement', ids: [saved.id] }); ouvrirRecu(saved.id); }
 }
 
@@ -8457,6 +8479,100 @@ async function updateFraisInfo(client) {
   box.style.display = 'block';
 }
 
+// ── Ce que le client doit encore (formulaire de paiement) : assurance non valable, restes de paiements
+// partiels, crédit boutique. Chaque ligne s'encaisse à part (son propre reçu) ; le formulaire reste ouvert.
+// (L'inscription n'y figure pas : beaucoup d'anciens clients n'en ont pas d'enregistrée.)
+let _dettes = null;   // { client_id, boutique: [ventes avec reste], regl }
+async function majDettesClient(client) {
+  const box = document.getElementById('p-dettes');
+  client = client || window._paieClientCourant;
+  if (!box) return;
+  if (!client) { box.style.display = 'none'; return; }
+  const id = client.id, voirBoutique = !!PERMS.boutique?.lire;
+  const [rp, rv] = await Promise.all([
+    fetchAllRows(() => sb.from('paiements').select('*').eq('client_id', id).order('id')),
+    voirBoutique ? fetchAllRows(() => sb.from('ventes').select('*').eq('client_id', id).not('montant_paye', 'is', null).order('id')) : Promise.resolve({ data: [] }),
+    loadParametres()
+  ]);
+  const ventes = rv.error ? [] : rv.data || [], regl = {};
+  if (ventes.length) {
+    const rg = await sb.from('ventes_reglements').select('vente_id,montant').in('vente_id', ventes.map(v => v.id));
+    (rg.error ? [] : rg.data || []).forEach(x => { regl[x.vente_id] = (regl[x.vente_id] || 0) + (parseFloat(x.montant) || 0); });
+  }
+  if (document.getElementById('p-client').value !== id) return;   // le client a changé pendant le chargement
+  const paies = rp.error ? [] : rp.data || [];
+  const sports = client.sports || (client.sport ? [client.sport] : []);
+  const canP = !!PERMS.paiements?.ecrire, lignes = [];
+  // Assurance : même règle que la liste « Restes à payer » (aucune assurance payée il y a moins d'un an)
+  const montantA = montantAssurance(), auj = today();
+  const assurances = paies.filter(p => p.type === 'Assurance' && p.date_paiement).sort((a, b) => b.date_paiement.localeCompare(a.date_paiement));
+  if (montantA > 0 && !assurances.some(p => finAssurance(p.date_paiement) >= auj)) {
+    lignes.push({ label: assurances[0] ? t('dette.assur_expiree').replace('%d', dateFr(finAssurance(assurances[0].date_paiement))) : t('dette.assur_jamais'),
+      montant: montantA, action: canP ? 'encaisserAssuranceDette()' : '' });
+  }
+  // Restes des paiements partiels (abonnement, assurance, inscription…)
+  Object.values(calculerRestes(paies)).filter(r => r.reste > 0).sort((a, b) => ordreReste(a.orig, b.orig)).forEach(r => {
+    // Abonnement : son libellé contient déjà la période ; autre type : date du paiement
+    const lib = libelleEncaissement(r.orig, sports) + (DUREE_ABONNEMENT[r.orig.type] ? '' : ` (${dateFr(r.orig.date_paiement)})`);
+    lignes.push({ label: t('dette.reste').replace('%l', lib),
+      montant: r.reste, action: canP ? `ouvrirReste('${r.orig.id}')` : '' });
+  });
+  // Boutique : ventes payées en partie ou à crédit (une ligne par vente)
+  const groupes = new Map(), boutique = ventes.filter(v => resteVente(v, regl) > 0);
+  boutique.forEach(v => { const k = cleGroupeVente(v); if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(v); });
+  groupes.forEach(g => {
+    const reste = Math.round(g.reduce((a, v) => a + resteVente(v, regl), 0) * 100) / 100;
+    const articles = [...new Set(g.map(v => v.article).filter(Boolean))].join(', ');
+    lignes.push({ label: t('dette.boutique').replace('%a', articles || '—').replace('%d', dateFr(g[0].date_vente)),
+      montant: reste, action: PERMS.boutique?.ecrire ? `reglerVenteDette('${g[0].id}')` : '' });
+  });
+  _dettes = { client_id: id, boutique, regl };
+  if (!lignes.length) {
+    box.style.cssText = 'display:block;margin-bottom:10px;padding:6px 12px;border-radius:var(--r);font-size:12px;background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.25);color:var(--green-text)';
+    box.innerHTML = `✓ ${t('dette.aucune')}`;
+    return;
+  }
+  const total = Math.round(lignes.reduce((a, l) => a + l.montant, 0) * 100) / 100;
+  box.style.cssText = 'display:block;margin-bottom:10px;padding:8px 12px;border-radius:var(--r);font-size:12px;background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.3)';
+  box.innerHTML = `<div style="font-weight:700;color:var(--red);margin-bottom:4px">⚠ ${t('dette.titre')}</div>`
+    + lignes.map(l => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid rgba(239,68,68,.15)">
+        <span style="color:var(--text)">${echapper(l.label)}</span>
+        <span style="white-space:nowrap"><b style="color:var(--red)">${fmt(l.montant)}</b>${l.action ? ` <button type="button" class="btn btn-sm btn-p" style="font-size:11px;padding:2px 8px" onclick="${l.action}">${t('dette.encaisser')}</button>` : ''}</span>
+      </div>`).join('')
+    + (lignes.length > 1 ? `<div style="display:flex;justify-content:space-between;padding-top:5px;border-top:1px solid rgba(239,68,68,.3);font-weight:700"><span>${t('dette.total')}</span><span style="color:var(--red)">${fmt(total)}</span></div>` : '');
+}
+
+// Assurance due : encaissée tout de suite (son propre reçu), le paiement de la mensualité reste ouvert
+async function encaisserAssuranceDette() {
+  const c = window._paieClientCourant; if (!c) return;
+  const du = montantAssurance(); if (!(du > 0)) return;
+  const saisie = prompt(t('dette.assur_prompt').replace('%c', `${c.prenom} ${c.nom}`).replace('%s', fmt(du)), String(du));
+  if (saisie === null) return;
+  const m = Math.round((parseFloat(String(saisie).replace(',', '.')) || 0) * 100) / 100;
+  if (!(m > 0)) { showToast(t('paie.required'), 'e'); return; }
+  if (m > du + 0.001) { showToast(t('reste.trop').replace('%s', fmt(du)), 'e'); return; }
+  const obj = { client_id: c.id, montant: m, date_paiement: today(), type: 'Assurance', mode: document.getElementById('p-mode').value || 'Espèces', note: '', created_by: ME.id };
+  if (m < du) obj.montant_du = du;   // payée en partie : le reste apparaît dans « Restes à payer »
+  const { data: saved, error } = await sb.from('paiements').insert(obj).select('id').single();
+  if (error) { showToast(/montant_du/.test(error.message) ? t('paie.sql_partiel') : error.message, 'e'); return; }
+  await logAudit('CREATE', 'paiements', `Assurance ${fmt(m)} ${c.prenom} ${c.nom}`);
+  showToast(t('dette.assur_ok'), 's');
+  updateFraisInfo(c); majDettesClient(c);
+  if (document.getElementById('page-paiements').classList.contains('active')) loadPaiements();
+  loadRestes();
+  if (saved?.id) { envoyerEcran({ type: 'paiement', ids: [saved.id] }); ouvrirRecu(saved.id); }
+}
+
+// Crédit boutique : même règlement que dans la page Boutique (reçu de la vente mis à jour)
+async function reglerVenteDette(id) {
+  if (!_dettes) return;
+  _bt.restes = _dettes.boutique; _bt.regl = _dettes.regl;
+  const c = window._paieClientCourant;
+  if (c && !_bt.clients.some(x => x.id === c.id)) _bt.clients.push(c);
+  await reglerVente(id);
+  majDettesClient();
+}
+
 async function loadSportsForSelect(id, addAll=false) {
   const { data } = await sb.from('sports').select('*').order('nom');
   SPORTS_CACHE = data||[];
@@ -8567,6 +8683,7 @@ function selectClient(c) {
   window._paieClientCourant = c;
   onPaiementTypeChange();
   updateFraisInfo(c);
+  majDettesClient(c);
   chargerSuitePeriode(c);
 }
 
