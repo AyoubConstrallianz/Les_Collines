@@ -11,8 +11,5 @@
       "src": "/(.*)",
       "dest": "server.js"
     }
-  ],
-  "crons": [
-    { "path": "/api/xsport/cron/rappels", "schedule": "0 17 * * *" }
   ]
 }
